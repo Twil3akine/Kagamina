@@ -16,7 +16,7 @@ struct FragmentUniforms {
     var isFullRange: Float
 }
 
-final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
+final class MetalVideoRenderer: NSObject, MTKViewDelegate, VideoFrameSink, @unchecked Sendable {
     private let device: MTLDevice
     private let commandQueue: MTLCommandQueue
     private let pipelineState: MTLRenderPipelineState

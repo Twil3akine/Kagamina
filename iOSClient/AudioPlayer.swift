@@ -29,10 +29,12 @@ final class AudioPlayer: @unchecked Sendable {
         defer { lock.unlock() }
         if isStarted { return }
 
+        #if os(iOS)
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
         try? session.setPreferredIOBufferDuration(0.01)
         try? session.setActive(true)
+        #endif
 
         guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: channels) else { return }
         currentFormat = format

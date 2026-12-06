@@ -1,8 +1,16 @@
 import Foundation
 import Network
+#if os(iOS)
 import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 import CoreVideo
 import KagaminaCore
+
+protocol VideoFrameSink: AnyObject, Sendable {
+    func updateFrame(_ pixelBuffer: CVPixelBuffer)
+}
 
 @MainActor
 @Observable
@@ -81,9 +89,9 @@ final class RemoteClientEngine {
 
     private final class RendererBox: @unchecked Sendable {
         private let lock = NSLock()
-        private weak var renderer: MetalVideoRenderer?
+        private weak var renderer: (any VideoFrameSink)?
 
-        func set(_ renderer: MetalVideoRenderer) {
+        func set(_ renderer: any VideoFrameSink) {
             lock.lock()
             self.renderer = renderer
             lock.unlock()
@@ -153,7 +161,7 @@ final class RemoteClientEngine {
         setupDecoderCallbacks()
     }
 
-    func attachRenderer(_ renderer: MetalVideoRenderer) {
+    func attachRenderer(_ renderer: any VideoFrameSink) {
         rendererBox.set(renderer)
     }
 
@@ -311,9 +319,14 @@ final class RemoteClientEngine {
                     if !self.isReconnecting {
                         self.state = .authenticating
                     }
+                    #if os(iOS)
+                    let deviceName = UIDevice.current.name
+                    #elseif os(macOS)
+                    let deviceName = Host.current().localizedName ?? "Mac"
+                    #endif
                     let hello = AuthHelloMessage(
                         passcode: self.passcode.trimmingCharacters(in: .whitespacesAndNewlines),
-                        clientName: UIDevice.current.name
+                        clientName: deviceName
                     )
                     framed.sendJSON(hello, type: .authHello)
                 case .failed(let err):
@@ -492,7 +505,9 @@ final class RemoteClientEngine {
         selectedDisplayID = nil
         decodedFps = 0
         rttMs = 0
+        #if os(iOS)
         UIApplication.shared.isIdleTimerDisabled = false
+        #endif
     }
 
     private func handleControlFrame(_ frame: WireFrame) {
@@ -508,7 +523,9 @@ final class RemoteClientEngine {
                     selectedDisplayID = main.id
                 }
                 state = .connected(hostName: res.hostName)
+                #if os(iOS)
                 UIApplication.shared.isIdleTimerDisabled = true
+                #endif
                 saveCurrentProfile(hostName: res.hostName)
                 sendCurrentStreamConfig()
                 startPingTimer()
@@ -532,7 +549,13 @@ final class RemoteClientEngine {
 
         case .clipboardSync:
             if let clip = try? JSONDecoder().decode(ClipboardSyncMessage.self, from: frame.payload) {
+                #if os(iOS)
                 UIPasteboard.general.string = clip.text
+                #elseif os(macOS)
+                let pb = NSPasteboard.general
+                pb.clearContents()
+                pb.setString(clip.text, forType: .string)
+                #endif
                 lastClipboardSynced = clip.text
             }
 
@@ -571,7 +594,11 @@ final class RemoteClientEngine {
     }
 
     func pushClipboardToMac() {
+        #if os(iOS)
         guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+        #elseif os(macOS)
+        guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else { return }
+        #endif
         connection?.sendJSON(ClipboardSyncMessage(text: text), type: .clipboardSync)
         lastClipboardSynced = text
     }

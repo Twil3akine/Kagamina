@@ -1,6 +1,7 @@
 // Shared build defaults (safe to commit)
 // Copy Local.xcconfig.example to Local.xcconfig to set your Apple Development Team & Bundle IDs.
 KAGAMINA_HOST_BUNDLE_ID = org.kagamina.host
+KAGAMINA_CLIENT_BUNDLE_ID = org.kagamina.client
 KAGAMINA_IOS_BUNDLE_ID = org.kagamina.ios
 DEVELOPMENT_TEAM =
 

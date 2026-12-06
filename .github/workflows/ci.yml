@@ -29,6 +29,17 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build
 
+      - name: Build KagaminaClient (macOS)
+        run: |
+          xcodebuild \
+            -project Kagamina.xcodeproj \
+            -scheme KagaminaClient \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
       - name: Build KagaminaiOS (iOS)
         run: |
           xcodebuild \

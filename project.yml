@@ -46,6 +46,37 @@ targets:
       - sdk: CoreVideo.framework
       - sdk: AVFoundation.framework
 
+  KagaminaClient:
+    type: application
+    platform: macOS
+    scheme: {}
+    sources:
+      - path: MacClient
+        excludes:
+          - Info.plist
+      - path: MacHost/Assets.xcassets
+      - path: iOSClient/VideoDecoder.swift
+      - path: iOSClient/AudioPlayer.swift
+      - path: iOSClient/RemoteClientEngine.swift
+      - path: iOSClient/VideoShaders.metal
+    settings:
+      base:
+        INFOPLIST_FILE: MacClient/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: $(KAGAMINA_CLIENT_BUNDLE_ID)
+        PRODUCT_NAME: KagaminaClient
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_STYLE: Automatic
+    dependencies:
+      - package: KagaminaCore
+      - sdk: VideoToolbox.framework
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: Network.framework
+      - sdk: CoreMedia.framework
+      - sdk: CoreVideo.framework
+      - sdk: AVFoundation.framework
+
   KagaminaiOS:
     type: application
     platform: iOS

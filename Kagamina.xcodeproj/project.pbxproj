@@ -39,6 +39,23 @@
 		CDB1A91FC32E5F1FB8D31E19 /* VideoDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04756DEF8C6A5E5C796542EC /* VideoDecoder.swift */; };
 		EE81BA44D5D44B918BF9471F /* MacHostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50B67B423B41A83393EAB1E /* MacHostApp.swift */; };
 		F4AA6423615002E91594C638 /* MetalVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F66C70160311D7D3B9EF2B1A /* MetalVideoView.swift */; };
+		C10000050000000000000001 /* MacClientApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000040000000000000001 /* MacClientApp.swift */; };
+		C10000050000000000000002 /* MacConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000040000000000000002 /* MacConnectView.swift */; };
+		C10000050000000000000003 /* MacSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000040000000000000003 /* MacSessionView.swift */; };
+		C10000050000000000000004 /* MacMetalVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000040000000000000004 /* MacMetalVideoView.swift */; };
+		C10000050000000000000005 /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EDAD98C5DFA4696C3981212 /* AudioPlayer.swift */; };
+		C10000050000000000000006 /* RemoteClientEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A153726103EEF6A77E75845 /* RemoteClientEngine.swift */; };
+		C10000050000000000000007 /* VideoDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04756DEF8C6A5E5C796542EC /* VideoDecoder.swift */; };
+		C10000050000000000000008 /* VideoShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = 29CBFE1084FD748C1783A328 /* VideoShaders.metal */; };
+		C10000060000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E8FF69C64F707066EC246C57 /* Assets.xcassets */; };
+		C10000070000000000000001 /* KagaminaCore in Frameworks */ = {isa = PBXBuildFile; productRef = C10000080000000000000001 /* KagaminaCore */; };
+		C10000070000000000000002 /* VideoToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CD596383050BBD5920948D2B /* VideoToolbox.framework */; };
+		C10000070000000000000003 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 783F1739973A9C2FE7D0EC2E /* Metal.framework */; };
+		C10000070000000000000004 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CA2C448A1479E8D9729C8CAC /* MetalKit.framework */; };
+		C10000070000000000000005 /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F48162BF7BB9D4171754E311 /* Network.framework */; };
+		C10000070000000000000006 /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C88875ABDC6B87012CD6141C /* CoreMedia.framework */; };
+		C10000070000000000000007 /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CE46173C4340309E2EF2BC8C /* CoreVideo.framework */; };
+		C10000070000000000000008 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B05070AFE5EC202D96FB0FB0 /* AVFoundation.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -71,6 +88,11 @@
 		F50B67B423B41A83393EAB1E /* MacHostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacHostApp.swift; sourceTree = "<group>"; };
 		F66C70160311D7D3B9EF2B1A /* MetalVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalVideoView.swift; sourceTree = "<group>"; };
 		FBD5D38ABE253F9F640388D9 /* InputInjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputInjector.swift; sourceTree = "<group>"; };
+		C10000020000000000000001 /* KagaminaClient.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KagaminaClient.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000040000000000000001 /* MacClientApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacClientApp.swift; sourceTree = "<group>"; };
+		C10000040000000000000002 /* MacConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacConnectView.swift; sourceTree = "<group>"; };
+		C10000040000000000000003 /* MacSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSessionView.swift; sourceTree = "<group>"; };
+		C10000040000000000000004 /* MacMetalVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacMetalVideoView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -103,6 +125,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C10000090000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000070000000000000001 /* KagaminaCore in Frameworks */,
+				C10000070000000000000002 /* VideoToolbox.framework in Frameworks */,
+				C10000070000000000000003 /* Metal.framework in Frameworks */,
+				C10000070000000000000004 /* MetalKit.framework in Frameworks */,
+				C10000070000000000000005 /* Network.framework in Frameworks */,
+				C10000070000000000000006 /* CoreMedia.framework in Frameworks */,
+				C10000070000000000000007 /* CoreVideo.framework in Frameworks */,
+				C10000070000000000000008 /* AVFoundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -119,6 +156,7 @@
 			isa = PBXGroup;
 			children = (
 				EC9A8F7553F7A9ABEA386AE8 /* KagaminaHost.app */,
+				C10000020000000000000001 /* KagaminaClient.app */,
 				80B9DDCB2A7004DAB2997FB1 /* KagaminaiOS.app */,
 			);
 			name = Products;
@@ -169,11 +207,23 @@
 			children = (
 				B5CEA564AD54B58EC1EF92B3 /* iOSClient */,
 				0A8E737F58B3DAD256E04003 /* mac-remote */,
+				C10000030000000000000001 /* MacClient */,
 				F5A4045E989A57CB5C4C507D /* MacHost */,
 				45CFE997C9EA641ABE783EDD /* Packages */,
 				B31E0E53A67C980E5D7B8EAF /* Frameworks */,
 				2DB3411B951647C09677C65F /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		C10000030000000000000001 /* MacClient */ = {
+			isa = PBXGroup;
+			children = (
+				C10000040000000000000001 /* MacClientApp.swift */,
+				C10000040000000000000002 /* MacConnectView.swift */,
+				C10000040000000000000003 /* MacSessionView.swift */,
+				C10000040000000000000004 /* MacMetalVideoView.swift */,
+			);
+			path = MacClient;
 			sourceTree = "<group>";
 		};
 		F5A4045E989A57CB5C4C507D /* MacHost */ = {
@@ -233,6 +283,26 @@
 			productReference = 80B9DDCB2A7004DAB2997FB1 /* KagaminaiOS.app */;
 			productType = "com.apple.product-type.application";
 		};
+		C10000010000000000000001 /* KagaminaClient */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C100000A0000000000000001 /* Build configuration list for PBXNativeTarget "KagaminaClient" */;
+			buildPhases = (
+				C10000090000000000000001 /* Sources */,
+				C10000090000000000000002 /* Resources */,
+				C10000090000000000000003 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KagaminaClient;
+			packageProductDependencies = (
+				C10000080000000000000001 /* KagaminaCore */,
+			);
+			productName = KagaminaClient;
+			productReference = C10000020000000000000001 /* KagaminaClient.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -243,6 +313,10 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					4EA1EBED0C9DF7AEBBBA386E = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					C10000010000000000000001 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
@@ -270,6 +344,7 @@
 			projectRoot = "";
 			targets = (
 				4EA1EBED0C9DF7AEBBBA386E /* KagaminaHost */,
+				C10000010000000000000001 /* KagaminaClient */,
 				AEDCB77CDEBDF259C885C5FF /* KagaminaiOS */,
 			);
 		};
@@ -289,6 +364,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				15AB0A595CE679A17A343C35 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C10000090000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000060000000000000001 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -321,6 +404,21 @@
 				CDB1A91FC32E5F1FB8D31E19 /* VideoDecoder.swift in Sources */,
 				1B52BAF7B4360A29A297D534 /* VideoShaders.metal in Sources */,
 				6083A9F83F8C4AB83596AB54 /* iOSClientApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C10000090000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000050000000000000001 /* MacClientApp.swift in Sources */,
+				C10000050000000000000002 /* MacConnectView.swift in Sources */,
+				C10000050000000000000003 /* MacSessionView.swift in Sources */,
+				C10000050000000000000004 /* MacMetalVideoView.swift in Sources */,
+				C10000050000000000000005 /* AudioPlayer.swift in Sources */,
+				C10000050000000000000006 /* RemoteClientEngine.swift in Sources */,
+				C10000050000000000000007 /* VideoDecoder.swift in Sources */,
+				C10000050000000000000008 /* VideoShaders.metal in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -467,6 +565,42 @@
 			};
 			name = Debug;
 		};
+		C100000A0000000000000002 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				INFOPLIST_FILE = MacClient/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KAGAMINA_CLIENT_BUNDLE_ID)";
+				PRODUCT_NAME = KagaminaClient;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		C100000A0000000000000003 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				INFOPLIST_FILE = MacClient/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KAGAMINA_CLIENT_BUNDLE_ID)";
+				PRODUCT_NAME = KagaminaClient;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
 		FBA2B0D26120A33F2263DF34 /* Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 04A47F32AEB08F36CFC6AD0C /* Config.xcconfig */;
@@ -556,6 +690,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		C100000A0000000000000001 /* Build configuration list for PBXNativeTarget "KagaminaClient" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C100000A0000000000000002 /* Debug */,
+				C100000A0000000000000003 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -571,6 +714,10 @@
 			productName = KagaminaCore;
 		};
 		B55435739FDACEAA847B2969 /* KagaminaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KagaminaCore;
+		};
+		C10000080000000000000001 /* KagaminaCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KagaminaCore;
 		};
