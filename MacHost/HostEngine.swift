@@ -90,6 +90,7 @@ final class HostEngine {
         refreshTailscaleIP()
         refreshLaunchAtLogin()
         refreshDisplays()
+        startListening()
     }
 
     func refreshLaunchAtLogin() {

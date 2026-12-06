@@ -16,6 +16,7 @@ struct RemoteSessionView: View {
     @State private var showHUD: Bool = true
     @State private var showJapaneseComposer: Bool = false
     @State private var showSettingsSheet: Bool = false
+    @State private var isLandscapeLocked: Bool = false
 
     @State private var composeText: String = ""
     @State private var sendEnterWithText: Bool = false
@@ -36,9 +37,9 @@ struct RemoteSessionView: View {
             )
             .ignoresSafeArea()
 
-            // Top overlay: telemetry HUD + drag-lock indicator + quick collapse button
-            VStack {
-                HStack(alignment: .top) {
+            // Top overlay: telemetry HUD + drag-lock indicator + right-side vertical menu drawer
+            VStack(spacing: 0) {
+                HStack(alignment: .top, spacing: 8) {
                     if showHUD {
                         telemetryPill
                     }
@@ -59,16 +60,24 @@ struct RemoteSessionView: View {
                         .transition(.scale.combined(with: .opacity))
                     }
                     Spacer()
-                    Button {
-                        withAnimation(.spring(duration: 0.25)) {
-                            showToolbar.toggle()
+
+                    VStack(alignment: .trailing, spacing: 8) {
+                        Button {
+                            withAnimation(.spring(duration: 0.25)) {
+                                showToolbar.toggle()
+                            }
+                        } label: {
+                            Image(systemName: showToolbar ? "chevron.up.circle.fill" : "slider.horizontal.3")
+                                .font(.title3)
+                                .foregroundStyle(.white)
+                                .padding(8)
+                                .background(.ultraThinMaterial, in: Circle())
                         }
-                    } label: {
-                        Image(systemName: showToolbar ? "chevron.down.circle.fill" : "slider.horizontal.3")
-                            .font(.title3)
-                            .foregroundStyle(.white)
-                            .padding(8)
-                            .background(.ultraThinMaterial, in: Circle())
+
+                        if showToolbar && !showJapaneseComposer {
+                            macControlDock
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                        }
                     }
                 }
                 .padding(.horizontal, 12)
@@ -79,15 +88,16 @@ struct RemoteSessionView: View {
                 if showJapaneseComposer {
                     japaneseInputBar
                         .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else if showToolbar {
-                    macControlDock
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
         }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .defersSystemGestures(on: [.bottom, .leading, .trailing])
+        .onDisappear {
+            isLandscapeLocked = false
+            OrientationManager.shared.unlockAll()
+        }
         .sheet(isPresented: $showSettingsSheet) {
             sessionSettingsSheet
         }
@@ -114,65 +124,75 @@ struct RemoteSessionView: View {
     }
 
     private var macControlDock: some View {
-        VStack(spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    actionChip("日本語入力", icon: "character.textbox.ja", tint: .blue) {
-                        withAnimation(.easeOut(duration: 0.2)) {
-                            showJapaneseComposer = true
-                        }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                            composerFocused = true
-                        }
-                    }
-
-                    actionChip(isDragLocked ? "ドラッグ解除" : "ドラッグ固定", icon: "hand.pinch", tint: isDragLocked ? .blue : .clear) {
-                        isDragLocked.toggle()
-                    }
-                    actionChip("◀︎ Space", icon: nil) { client.sendInput(.systemAction(.spaceLeft)) }
-                    actionChip("Space ▶︎", icon: nil) { client.sendInput(.systemAction(.spaceRight)) }
-                    actionChip("Mission", icon: "rectangle.3.group") { client.sendInput(.systemAction(.missionControl)) }
-                    actionChip("⌘Space", icon: "magnifyingglass") { client.sendInput(.systemAction(.spotlight)) }
-                    actionChip("⌘Tab", icon: "square.on.square") { client.sendInput(.systemAction(.appSwitcher)) }
-                    actionChip("Esc", icon: nil) { client.sendInput(.systemAction(.escape)) }
-                    actionChip("Tab", icon: nil) { client.sendInput(.systemAction(.tab)) }
-                    actionChip("Return", icon: "return") { client.sendInput(.systemAction(.enter)) }
-                    actionChip("⌫", icon: nil) { client.sendInput(.systemAction(.backspace)) }
-                    actionChip("Ctrl+C", icon: nil) { client.sendInput(.systemAction(.ctrlC)) }
-                    actionChip("⌘C", icon: nil) { client.sendInput(.systemAction(.copy)) }
-                    actionChip("⌘V", icon: nil) { client.sendInput(.systemAction(.paste)) }
-                    actionChip("⌘Z", icon: nil) { client.sendInput(.systemAction(.undo)) }
-                    actionChip("←", icon: nil) { client.sendInput(.systemAction(.arrowLeft)) }
-                    actionChip("↓", icon: nil) { client.sendInput(.systemAction(.arrowDown)) }
-                    actionChip("↑", icon: nil) { client.sendInput(.systemAction(.arrowUp)) }
-                    actionChip("→", icon: nil) { client.sendInput(.systemAction(.arrowRight)) }
-                    actionChip("クリップ送信", icon: "doc.on.clipboard") { client.pushClipboardToMac() }
-                    actionChip("ズーム解除", icon: "arrow.up.left.and.arrow.down.right") { resetZoomTrigger += 1 }
-                    actionChip("設定", icon: "gearshape") { showSettingsSheet = true }
-                    actionChip("切断", icon: "xmark.circle", tint: .red) { client.disconnect() }
+        ScrollView(.vertical, showsIndicators: true) {
+            VStack(spacing: 6) {
+                actionChip(
+                    isLandscapeLocked ? "縦画面に戻す" : "横画面にする",
+                    icon: isLandscapeLocked ? "iphone" : "iphone.landscape",
+                    tint: isLandscapeLocked ? .indigo : .clear
+                ) {
+                    isLandscapeLocked.toggle()
+                    OrientationManager.shared.setLandscape(isLandscapeLocked)
                 }
-                .padding(.horizontal, 12)
+
+                actionChip("日本語入力", icon: "character.textbox.ja", tint: .blue) {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        showJapaneseComposer = true
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        composerFocused = true
+                    }
+                }
+
+                actionChip(isDragLocked ? "ドラッグ解除" : "ドラッグ固定", icon: "hand.pinch", tint: isDragLocked ? .blue : .clear) {
+                    isDragLocked.toggle()
+                }
+                actionChip("◀︎ Space", icon: nil) { client.sendInput(.systemAction(.spaceLeft)) }
+                actionChip("Space ▶︎", icon: nil) { client.sendInput(.systemAction(.spaceRight)) }
+                actionChip("Mission", icon: "rectangle.3.group") { client.sendInput(.systemAction(.missionControl)) }
+                actionChip("⌘Space", icon: "magnifyingglass") { client.sendInput(.systemAction(.spotlight)) }
+                actionChip("⌘Tab", icon: "square.on.square") { client.sendInput(.systemAction(.appSwitcher)) }
+                actionChip("Esc", icon: nil) { client.sendInput(.systemAction(.escape)) }
+                actionChip("Tab", icon: nil) { client.sendInput(.systemAction(.tab)) }
+                actionChip("Return", icon: "return") { client.sendInput(.systemAction(.enter)) }
+                actionChip("⌫", icon: nil) { client.sendInput(.systemAction(.backspace)) }
+                actionChip("Ctrl+C", icon: nil) { client.sendInput(.systemAction(.ctrlC)) }
+                actionChip("⌘C", icon: nil) { client.sendInput(.systemAction(.copy)) }
+                actionChip("⌘V", icon: nil) { client.sendInput(.systemAction(.paste)) }
+                actionChip("⌘Z", icon: nil) { client.sendInput(.systemAction(.undo)) }
+                actionChip("←", icon: nil) { client.sendInput(.systemAction(.arrowLeft)) }
+                actionChip("↓", icon: nil) { client.sendInput(.systemAction(.arrowDown)) }
+                actionChip("↑", icon: nil) { client.sendInput(.systemAction(.arrowUp)) }
+                actionChip("→", icon: nil) { client.sendInput(.systemAction(.arrowRight)) }
+                actionChip("クリップ送信", icon: "doc.on.clipboard") { client.pushClipboardToMac() }
+                actionChip("ズーム解除", icon: "arrow.up.left.and.arrow.down.right") { resetZoomTrigger += 1 }
+                actionChip("設定", icon: "gearshape") { showSettingsSheet = true }
+                actionChip("切断", icon: "xmark.circle", tint: .red) { client.disconnect() }
             }
+            .padding(8)
         }
-        .padding(.vertical, 8)
+        .frame(width: 144)
+        .frame(maxHeight: isLandscapeLocked ? 240 : 420)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .padding(.horizontal, 10)
-        .padding(.bottom, 8)
     }
 
     private func actionChip(_ title: String, icon: String?, tint: Color = .clear, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.caption2)
+                        .font(.caption)
+                        .frame(width: 14)
                 }
                 Text(title)
                     .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 10)
-            .padding(.vertical, 7)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 tint == .clear ? Color.white.opacity(0.16) : tint.opacity(0.75),
                 in: RoundedRectangle(cornerRadius: 10, style: .continuous)

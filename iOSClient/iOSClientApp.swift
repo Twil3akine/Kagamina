@@ -1,7 +1,44 @@
 import SwiftUI
+import UIKit
+
+@MainActor
+final class OrientationManager {
+    static let shared = OrientationManager()
+    var orientationLock: UIInterfaceOrientationMask = .allButUpsideDown
+
+    func setLandscape(_ landscape: Bool) {
+        orientationLock = landscape ? .landscape : .portrait
+        requestGeometryUpdate(landscape ? .landscapeRight : .portrait)
+    }
+
+    func unlockAll() {
+        orientationLock = .allButUpsideDown
+        requestGeometryUpdate(.allButUpsideDown)
+    }
+
+    private func requestGeometryUpdate(_ mask: UIInterfaceOrientationMask) {
+        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
+        for window in scene.windows {
+            window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        supportedInterfaceOrientationsFor window: UIWindow?
+    ) -> UIInterfaceOrientationMask {
+        MainActor.assumeIsolated {
+            OrientationManager.shared.orientationLock
+        }
+    }
+}
 
 @main
 struct iOSClientApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var client = RemoteClientEngine()
 
     var body: some Scene {
