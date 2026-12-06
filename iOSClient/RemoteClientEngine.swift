@@ -40,11 +40,28 @@ final class RemoteClientEngine {
         didSet { UserDefaults.standard.set(adaptiveBitrate, forKey: "Kagamina.ABR") }
     }
 
+    struct DiscoveredHost: Identifiable, Hashable {
+        let id: String
+        let name: String
+        let endpoint: NWEndpoint
+
+        static func == (lhs: DiscoveredHost, rhs: DiscoveredHost) -> Bool {
+            lhs.id == rhs.id
+        }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(id)
+        }
+    }
+
     var state: ConnectionState = .disconnected
     var rttMs: Int = 0
     var decodedFps: Double = 0
     var hostStatus: HostStatusMessage?
     var lastClipboardSynced: String?
+    var discoveredHosts: [DiscoveredHost] = []
+    var availableDisplays: [DisplayInfo] = []
+    var selectedDisplayID: UInt32? = nil
 
     private final class RendererBox: @unchecked Sendable {
         private let lock = NSLock()
@@ -84,6 +101,8 @@ final class RemoteClientEngine {
     }
 
     private var connection: FramedConnection?
+    private var bonjourBrowser: NWBrowser?
+    private let browserQueue = DispatchQueue(label: "org.kagamina.ios.bonjour", qos: .utility)
     private let videoDecoder = VideoDecoder()
     private let audioPlayer = AudioPlayer()
     private let rendererBox = RendererBox()
@@ -126,6 +145,49 @@ final class RemoteClientEngine {
         }
     }
 
+    func startBrowsing() {
+        guard bonjourBrowser == nil else { return }
+        let descriptor = NWBrowser.Descriptor.bonjour(type: FramedConnection.bonjourServiceType, domain: "local.")
+        let params = NWParameters()
+        params.includePeerToPeer = true
+        let browser = NWBrowser(for: descriptor, using: params)
+
+        browser.browseResultsChangedHandler = { [weak self] results, _ in
+            var hosts: [DiscoveredHost] = []
+            for result in results {
+                if case .service(let name, _, _, _) = result.endpoint {
+                    hosts.append(DiscoveredHost(id: name, name: name, endpoint: result.endpoint))
+                }
+            }
+            hosts.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            Task { @MainActor in
+                self?.discoveredHosts = hosts
+            }
+        }
+
+        browser.start(queue: browserQueue)
+        bonjourBrowser = browser
+    }
+
+    func stopBrowsing() {
+        bonjourBrowser?.cancel()
+        bonjourBrowser = nil
+    }
+
+    func connect(to host: DiscoveredHost) {
+        disconnect()
+        let trimmedPasscode = passcode.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedPasscode.isEmpty else {
+            state = .failed("Mac 側メニューバーに表示されている6桁パスコードを入力してください。")
+            return
+        }
+        let nwConn = NWConnection(
+            to: host.endpoint,
+            using: FramedConnection.makeLowLatencyParameters(passcode: trimmedPasscode)
+        )
+        startConnection(nwConn)
+    }
+
     func connect() {
         disconnect()
 
@@ -145,12 +207,16 @@ final class RemoteClientEngine {
             return
         }
 
-        state = .connecting
         let nwConn = NWConnection(
             host: NWEndpoint.Host(trimmedHost),
             port: nwPort,
             using: FramedConnection.makeLowLatencyParameters(passcode: trimmedPasscode)
         )
+        startConnection(nwConn)
+    }
+
+    private func startConnection(_ nwConn: NWConnection) {
+        state = .connecting
         let framed = FramedConnection(connection: nwConn, queueLabel: "org.kagamina.ios.conn")
         self.connection = framed
 
@@ -218,6 +284,8 @@ final class RemoteClientEngine {
         videoDecoder.reset()
         audioPlayer.stop()
         hostStatus = nil
+        availableDisplays = []
+        selectedDisplayID = nil
         decodedFps = 0
         rttMs = 0
         UIApplication.shared.isIdleTimerDisabled = false
@@ -228,6 +296,10 @@ final class RemoteClientEngine {
         case .authResult:
             guard let res = try? JSONDecoder().decode(AuthResultMessage.self, from: frame.payload) else { return }
             if res.accepted {
+                availableDisplays = res.displays
+                if selectedDisplayID == nil, let main = res.displays.first(where: { $0.isMain }) ?? res.displays.first {
+                    selectedDisplayID = main.id
+                }
                 state = .connected(hostName: res.hostName)
                 UIApplication.shared.isIdleTimerDisabled = true
                 sendCurrentStreamConfig()
@@ -240,6 +312,12 @@ final class RemoteClientEngine {
         case .hostStatus:
             if let status = try? JSONDecoder().decode(HostStatusMessage.self, from: frame.payload) {
                 hostStatus = status
+                if !status.displays.isEmpty {
+                    availableDisplays = status.displays
+                }
+                if !status.virtualDisplayActive && status.activeDisplayID != 0 {
+                    selectedDisplayID = status.activeDisplayID
+                }
             }
 
         case .clipboardSync:
@@ -268,7 +346,8 @@ final class RemoteClientEngine {
             codec: selectedCodec,
             enableAudio: enableAudio,
             useVirtualDisplay: useVirtualDisplay,
-            adaptiveBitrate: adaptiveBitrate
+            adaptiveBitrate: adaptiveBitrate,
+            displayID: useVirtualDisplay ? nil : selectedDisplayID
         )
         conn.sendJSON(config, type: .streamConfig)
     }

@@ -27,6 +27,12 @@ struct HostMenuView: View {
             connectionInfoSection
             Divider()
             permissionsSection
+            Divider()
+            Toggle("ログイン時に自動起動", isOn: Binding(
+                get: { engine.launchAtLogin },
+                set: { engine.setLaunchAtLogin($0) }
+            ))
+            .font(.caption)
             if engine.connectedClientName != nil {
                 Divider()
                 telemetrySection
@@ -46,6 +52,8 @@ struct HostMenuView: View {
         .onAppear {
             engine.refreshPermissions()
             engine.refreshTailscaleIP()
+            engine.refreshLaunchAtLogin()
+            engine.refreshDisplays()
             if !engine.isListening {
                 engine.startListening()
             }
@@ -162,6 +170,18 @@ struct HostMenuView: View {
             }
             .font(.caption2)
             .foregroundStyle(.secondary)
+            if !engine.virtualDisplayActive && engine.availableDisplays.count > 1 {
+                Picker("ディスプレイ", selection: Binding(
+                    get: { engine.activeDisplayID },
+                    set: { engine.switchDisplay(to: $0) }
+                )) {
+                    ForEach(engine.availableDisplays) { disp in
+                        Text("\(disp.name) (\(disp.width)×\(disp.height))").tag(disp.id)
+                    }
+                }
+                .font(.caption)
+                .controlSize(.small)
+            }
         }
     }
 

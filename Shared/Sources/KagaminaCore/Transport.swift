@@ -5,6 +5,7 @@ import CryptoKit
 
 public final class FramedConnection: @unchecked Sendable {
     public static let defaultPort: UInt16 = 48100
+    public static let bonjourServiceType = "_kagamina._tcp"
 
     private let connection: NWConnection
     private let queue: DispatchQueue

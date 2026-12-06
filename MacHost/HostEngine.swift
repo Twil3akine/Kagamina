@@ -3,6 +3,7 @@ import Network
 import AppKit
 import CoreGraphics
 import ApplicationServices
+import ServiceManagement
 import KagaminaCore
 
 @MainActor
@@ -26,6 +27,9 @@ final class HostEngine {
     var activeCodec: VideoCodecType = .hevc
     var virtualDisplayActive: Bool = false
     var audioActive: Bool = false
+    var launchAtLogin: Bool = false
+    var availableDisplays: [DisplayInfo] = []
+    var activeDisplayID: UInt32 = CGMainDisplayID()
 
     private var listener: NWListener?
     private let listenerQueue = DispatchQueue(label: "org.kagamina.listener", qos: .userInteractive)
@@ -84,6 +88,49 @@ final class HostEngine {
         }
         refreshPermissions()
         refreshTailscaleIP()
+        refreshLaunchAtLogin()
+        refreshDisplays()
+    }
+
+    func refreshLaunchAtLogin() {
+        launchAtLogin = (SMAppService.mainApp.status == .enabled)
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            refreshLaunchAtLogin()
+            lastError = nil
+        } catch {
+            refreshLaunchAtLogin()
+            lastError = "ログイン時起動の設定に失敗: \(error.localizedDescription)"
+        }
+    }
+
+    func refreshDisplays() {
+        let mainID = CGMainDisplayID()
+        var list: [DisplayInfo] = []
+        for (idx, screen) in NSScreen.screens.enumerated() {
+            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
+                continue
+            }
+            let name = screen.localizedName.isEmpty ? "Display \(idx + 1)" : screen.localizedName
+            let w = Int(CGDisplayPixelsWide(id))
+            let h = Int(CGDisplayPixelsHigh(id))
+            list.append(DisplayInfo(id: id, name: name, width: w, height: h, isMain: id == mainID))
+        }
+        availableDisplays = list
+    }
+
+    func switchDisplay(to displayID: UInt32) {
+        guard isAuthenticated, let conn = activeConnection, var config = currentConfig else { return }
+        config.useVirtualDisplay = false
+        config.displayID = displayID
+        startStreaming(with: config, on: conn)
     }
 
     func regeneratePasscode() {
@@ -155,6 +202,8 @@ final class HostEngine {
             let params = FramedConnection.makeLowLatencyParameters(passcode: passcode)
             guard let nwPort = NWEndpoint.Port(rawValue: port) else { return }
             let newListener = try NWListener(using: params, on: nwPort)
+            let serviceName = Host.current().localizedName ?? "Mac"
+            newListener.service = NWListener.Service(name: serviceName, type: FramedConnection.bonjourServiceType)
 
             newListener.stateUpdateHandler = { [weak self] state in
                 Task { @MainActor in
@@ -310,12 +359,14 @@ final class HostEngine {
                 statusText = "\(hello.clientName) と接続中"
                 lastError = nil
 
+                refreshDisplays()
                 let mainBounds = CGDisplayBounds(CGMainDisplayID())
                 let result = AuthResultMessage(
                     accepted: true,
                     hostName: Host.current().localizedName ?? "Mac",
                     displayWidth: Int(mainBounds.width),
-                    displayHeight: Int(mainBounds.height)
+                    displayHeight: Int(mainBounds.height),
+                    displays: availableDisplays
                 )
                 conn.sendJSON(result, type: .authResult)
                 startTimers()
@@ -384,6 +435,9 @@ final class HostEngine {
         } else {
             virtualDisplayManager.destroyDisplay()
             virtualDisplayActive = false
+            if let reqID = config.displayID, reqID != 0 {
+                preferredDisplayID = CGDirectDisplayID(reqID)
+            }
         }
 
         let engine = captureEngine
@@ -406,6 +460,8 @@ final class HostEngine {
                     self.captureWidth = started.width
                     self.captureHeight = started.height
                     self.audioActive = config.enableAudio
+                    self.activeDisplayID = started.displayID
+                    self.refreshDisplays()
                     self.inputInjector.setTargetDisplay(started.displayID)
 
                     do {
@@ -541,7 +597,9 @@ final class HostEngine {
             encodedFps: encodedFps,
             codec: activeCodec,
             virtualDisplayActive: virtualDisplayActive,
-            audioActive: audioActive
+            audioActive: audioActive,
+            activeDisplayID: activeDisplayID,
+            displays: availableDisplays
         )
         conn.sendJSON(status, type: .hostStatus)
     }

@@ -189,6 +189,132 @@ enum TouchInteractionMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// MTKView subclass that accepts hardware keyboard focus (iPad Magic Keyboard / Bluetooth keyboards)
+/// and forwards physical key presses directly to macOS as virtual keycodes + modifiers.
+final class InteractiveMTKView: MTKView {
+    var onPhysicalKey: ((UInt16, KeyModifierMask, Bool) -> Void)?
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        var handled = false
+        for press in presses {
+            if let key = press.key, let code = Self.macKeyCode(for: key.keyCode) {
+                onPhysicalKey?(code, Self.modifierMask(from: key.modifierFlags), true)
+                handled = true
+            }
+        }
+        if !handled {
+            super.pressesBegan(presses, with: event)
+        }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        var handled = false
+        for press in presses {
+            if let key = press.key, let code = Self.macKeyCode(for: key.keyCode) {
+                onPhysicalKey?(code, Self.modifierMask(from: key.modifierFlags), false)
+                handled = true
+            }
+        }
+        if !handled {
+            super.pressesEnded(presses, with: event)
+        }
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        pressesEnded(presses, with: event)
+    }
+
+    private static func modifierMask(from flags: UIKeyModifierFlags) -> KeyModifierMask {
+        var mask: KeyModifierMask = []
+        if flags.contains(.command) { mask.insert(.command) }
+        if flags.contains(.shift) { mask.insert(.shift) }
+        if flags.contains(.alternate) { mask.insert(.option) }
+        if flags.contains(.control) { mask.insert(.control) }
+        return mask
+    }
+
+    private static func macKeyCode(for usage: UIKeyboardHIDUsage) -> UInt16? {
+        switch usage {
+        case .keyboardA: return 0
+        case .keyboardS: return 1
+        case .keyboardD: return 2
+        case .keyboardF: return 3
+        case .keyboardH: return 4
+        case .keyboardG: return 5
+        case .keyboardZ: return 6
+        case .keyboardX: return 7
+        case .keyboardC: return 8
+        case .keyboardV: return 9
+        case .keyboardB: return 11
+        case .keyboardQ: return 12
+        case .keyboardW: return 13
+        case .keyboardE: return 14
+        case .keyboardR: return 15
+        case .keyboardY: return 16
+        case .keyboardT: return 17
+        case .keyboard1: return 18
+        case .keyboard2: return 19
+        case .keyboard3: return 20
+        case .keyboard4: return 21
+        case .keyboard6: return 22
+        case .keyboard5: return 23
+        case .keyboardEqualSign: return 24
+        case .keyboard9: return 25
+        case .keyboard7: return 26
+        case .keyboardHyphen: return 27
+        case .keyboard8: return 28
+        case .keyboard0: return 29
+        case .keyboardCloseBracket: return 30
+        case .keyboardO: return 31
+        case .keyboardU: return 32
+        case .keyboardOpenBracket: return 33
+        case .keyboardI: return 34
+        case .keyboardP: return 35
+        case .keyboardReturnOrEnter: return 36
+        case .keyboardL: return 37
+        case .keyboardJ: return 38
+        case .keyboardQuote: return 39
+        case .keyboardK: return 40
+        case .keyboardSemicolon: return 41
+        case .keyboardBackslash: return 42
+        case .keyboardComma: return 43
+        case .keyboardSlash: return 44
+        case .keyboardN: return 45
+        case .keyboardM: return 46
+        case .keyboardPeriod: return 47
+        case .keyboardTab: return 48
+        case .keyboardSpacebar: return 49
+        case .keyboardGraveAccentAndTilde: return 50
+        case .keyboardDeleteOrBackspace: return 51
+        case .keyboardEscape: return 53
+        case .keyboardF1: return 122
+        case .keyboardF2: return 120
+        case .keyboardF3: return 99
+        case .keyboardF4: return 118
+        case .keyboardF5: return 96
+        case .keyboardF6: return 97
+        case .keyboardF7: return 98
+        case .keyboardF8: return 100
+        case .keyboardF9: return 101
+        case .keyboardF10: return 109
+        case .keyboardF11: return 103
+        case .keyboardF12: return 111
+        case .keyboardDeleteForward: return 117
+        case .keyboardHome: return 115
+        case .keyboardEnd: return 119
+        case .keyboardPageUp: return 116
+        case .keyboardPageDown: return 121
+        case .keyboardLeftArrow: return 123
+        case .keyboardRightArrow: return 124
+        case .keyboardDownArrow: return 125
+        case .keyboardUpArrow: return 126
+        default: return nil
+        }
+    }
+}
+
 struct MetalVideoView: UIViewRepresentable {
     let client: RemoteClientEngine
     let touchMode: TouchInteractionMode
@@ -207,10 +333,13 @@ struct MetalVideoView: UIViewRepresentable {
         })
     }
 
-    func makeUIView(context: Context) -> MTKView {
-        let mtkView = MTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
+    func makeUIView(context: Context) -> InteractiveMTKView {
+        let mtkView = InteractiveMTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
         mtkView.backgroundColor = .black
         mtkView.isMultipleTouchEnabled = true
+        mtkView.onPhysicalKey = { [weak client] keyCode, modifiers, isDown in
+            client?.sendInput(.keyPress(keyCode: keyCode, modifiers: modifiers, isDown: isDown))
+        }
 
         if let renderer = MetalVideoRenderer(mtkView: mtkView) {
             mtkView.delegate = renderer
@@ -219,10 +348,13 @@ struct MetalVideoView: UIViewRepresentable {
         }
 
         context.coordinator.installGestures(on: mtkView)
+        DispatchQueue.main.async {
+            mtkView.becomeFirstResponder()
+        }
         return mtkView
     }
 
-    func updateUIView(_ uiView: MTKView, context: Context) {
+    func updateUIView(_ uiView: InteractiveMTKView, context: Context) {
         context.coordinator.touchMode = touchMode
         context.coordinator.cursorSensitivity = cursorSensitivity
         context.coordinator.edgeSwipeSpaceSwitch = edgeSwipeSpaceSwitch

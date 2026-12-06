@@ -77,6 +77,22 @@ public enum QualityPreset: String, Codable, Sendable, CaseIterable, Identifiable
     }
 }
 
+public struct DisplayInfo: Codable, Sendable, Identifiable, Hashable {
+    public var id: UInt32
+    public var name: String
+    public var width: Int
+    public var height: Int
+    public var isMain: Bool
+
+    public init(id: UInt32, name: String, width: Int, height: Int, isMain: Bool) {
+        self.id = id
+        self.name = name
+        self.width = width
+        self.height = height
+        self.isMain = isMain
+    }
+}
+
 public struct StreamConfigMessage: Codable, Sendable {
     public var width: Int
     public var height: Int
@@ -87,6 +103,7 @@ public struct StreamConfigMessage: Codable, Sendable {
     public var enableAudio: Bool
     public var useVirtualDisplay: Bool
     public var adaptiveBitrate: Bool
+    public var displayID: UInt32?
 
     public init(
         width: Int,
@@ -97,7 +114,8 @@ public struct StreamConfigMessage: Codable, Sendable {
         codec: VideoCodecType = .hevc,
         enableAudio: Bool = true,
         useVirtualDisplay: Bool = false,
-        adaptiveBitrate: Bool = true
+        adaptiveBitrate: Bool = true,
+        displayID: UInt32? = nil
     ) {
         self.width = width
         self.height = height
@@ -108,6 +126,7 @@ public struct StreamConfigMessage: Codable, Sendable {
         self.enableAudio = enableAudio
         self.useVirtualDisplay = useVirtualDisplay
         self.adaptiveBitrate = adaptiveBitrate
+        self.displayID = displayID
     }
 
     public static func from(
@@ -115,7 +134,8 @@ public struct StreamConfigMessage: Codable, Sendable {
         codec: VideoCodecType = .hevc,
         enableAudio: Bool = true,
         useVirtualDisplay: Bool = false,
-        adaptiveBitrate: Bool = true
+        adaptiveBitrate: Bool = true,
+        displayID: UInt32? = nil
     ) -> StreamConfigMessage {
         StreamConfigMessage(
             width: preset.width,
@@ -126,7 +146,8 @@ public struct StreamConfigMessage: Codable, Sendable {
             codec: codec,
             enableAudio: enableAudio,
             useVirtualDisplay: useVirtualDisplay,
-            adaptiveBitrate: adaptiveBitrate
+            adaptiveBitrate: adaptiveBitrate,
+            displayID: displayID
         )
     }
 }
@@ -149,13 +170,22 @@ public struct AuthResultMessage: Codable, Sendable {
     public var hostName: String
     public var displayWidth: Int
     public var displayHeight: Int
+    public var displays: [DisplayInfo]
 
-    public init(accepted: Bool, reason: String? = nil, hostName: String, displayWidth: Int = 0, displayHeight: Int = 0) {
+    public init(
+        accepted: Bool,
+        reason: String? = nil,
+        hostName: String,
+        displayWidth: Int = 0,
+        displayHeight: Int = 0,
+        displays: [DisplayInfo] = []
+    ) {
         self.accepted = accepted
         self.reason = reason
         self.hostName = hostName
         self.displayWidth = displayWidth
         self.displayHeight = displayHeight
+        self.displays = displays
     }
 }
 
@@ -167,6 +197,8 @@ public struct HostStatusMessage: Codable, Sendable {
     public var codec: VideoCodecType
     public var virtualDisplayActive: Bool
     public var audioActive: Bool
+    public var activeDisplayID: UInt32
+    public var displays: [DisplayInfo]
 
     public init(
         captureWidth: Int,
@@ -175,7 +207,9 @@ public struct HostStatusMessage: Codable, Sendable {
         encodedFps: Double,
         codec: VideoCodecType,
         virtualDisplayActive: Bool,
-        audioActive: Bool
+        audioActive: Bool,
+        activeDisplayID: UInt32 = 0,
+        displays: [DisplayInfo] = []
     ) {
         self.captureWidth = captureWidth
         self.captureHeight = captureHeight
@@ -184,6 +218,8 @@ public struct HostStatusMessage: Codable, Sendable {
         self.codec = codec
         self.virtualDisplayActive = virtualDisplayActive
         self.audioActive = audioActive
+        self.activeDisplayID = activeDisplayID
+        self.displays = displays
     }
 }
 

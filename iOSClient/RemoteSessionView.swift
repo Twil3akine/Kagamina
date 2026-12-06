@@ -285,6 +285,17 @@ struct RemoteSessionView: View {
                     Toggle("音声転送", isOn: $client.enableAudio)
                     Toggle("仮想ディスプレイ", isOn: $client.useVirtualDisplay)
 
+                    if !client.useVirtualDisplay && client.availableDisplays.count > 1 {
+                        Picker("ディスプレイ", selection: Binding(
+                            get: { client.selectedDisplayID ?? client.availableDisplays.first?.id ?? 0 },
+                            set: { client.selectedDisplayID = $0 }
+                        )) {
+                            ForEach(client.availableDisplays) { disp in
+                                Text("\(disp.name) (\(disp.width)×\(disp.height))").tag(disp.id)
+                            }
+                        }
+                    }
+
                     Button("この設定を適用") {
                         client.sendCurrentStreamConfig()
                         showSettingsSheet = false

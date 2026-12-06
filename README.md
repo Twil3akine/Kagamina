@@ -19,11 +19,14 @@ Designed for self-hosted, private-network use (Tailscale / WireGuard / LAN) with
   - **Drag & Scroll:** Double-tap-and-drag (1.5-tap), long-press drag, automatic edge-scrolling while dragging near screen edges, and **Drag Lock** (2-finger double-tap or toolbar toggle) for scrolling freely while holding a drag.
 - **macOS-First Ergonomics**
   - **Clean Japanese / Unicode / Emoji Input:** Commits finalized UTF-8 text from the native iOS keyboard directly to macOS (restoring the previous clipboard automatically).
+  - **Physical Hardware Keyboard Support:** Forwards Bluetooth / iPad Magic Keyboard presses (`UIKeyboardHIDUsage` + Command/Option/Control/Shift modifiers) directly to macOS.
   - **Space Switching & Mission Control:** One-handed screen-edge swipe or 3-finger swipe, plus a collapsible quick-action dock (`Space`, `Mission Control`, `⌘Space`, `⌘Tab`, `Ctrl+C`, arrow keys, clipboard sync).
   - **GPU Pinch-to-Zoom:** Smooth up to 4.5x zoom on Metal with adaptive cursor sensitivity damping.
-- **Adaptive Bitrate (ABR) & Virtual Display**
-  - Automatically scales bitrate down under network backpressure and recovers smoothly without manual tuning.
-  - Optional HiDPI virtual display creation on connect (`CGVirtualDisplay`) with automatic teardown on disconnect.
+- **Zero-Config LAN Discovery, Multi-Display & Launch at Login**
+  - **Bonjour (mDNS) Discovery (`_kagamina._tcp`):** Automatically discovers nearby Macs on the same network without typing an IP address.
+  - **Multi-Display Selection & Virtual Display:** Switch between connected physical displays from either the macOS menu bar or iOS settings, or spin up an optional HiDPI `CGVirtualDisplay`.
+  - **Launch at Login (`SMAppService`):** Native one-click auto-start toggle in the macOS menu bar.
+  - **Adaptive Bitrate (ABR):** Automatically scales bitrate down under network backpressure and recovers smoothly without manual tuning.
 
 ---
 

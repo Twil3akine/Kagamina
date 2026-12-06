@@ -7,6 +7,28 @@ struct ConnectView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if !client.discoveredHosts.isEmpty {
+                    Section("近くの Mac (Bonjour 自動検出)") {
+                        ForEach(client.discoveredHosts) { host in
+                            Button {
+                                client.connect(to: host)
+                            } label: {
+                                HStack {
+                                    Image(systemName: "desktopcomputer")
+                                        .foregroundStyle(.blue)
+                                    Text(host.name)
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    Text("タップして接続")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .disabled(client.state == .connecting || client.state == .authenticating)
+                        }
+                    }
+                }
+
                 Section("接続先 Mac (Tailscale / LAN)") {
                     HStack {
                         Text("IP アドレス")
@@ -94,6 +116,12 @@ struct ConnectView: View {
                 .font(.footnote)
             }
             .navigationTitle("Kagamina")
+            .onAppear {
+                client.startBrowsing()
+            }
+            .onDisappear {
+                client.stopBrowsing()
+            }
         }
     }
 }
