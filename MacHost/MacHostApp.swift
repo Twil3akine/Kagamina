@@ -1,5 +1,7 @@
 import SwiftUI
 import AppKit
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import KagaminaCore
 
 @main
@@ -19,6 +21,9 @@ struct MacHostApp: App {
 
 struct HostMenuView: View {
     @Bindable var engine: HostEngine
+    @State private var showQRCode: Bool = false
+
+    private static let ciContext = CIContext()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -111,8 +116,46 @@ struct HostMenuView: View {
                 }
                 .buttonStyle(.borderless)
                 .help("パスコードを再生成")
+
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        showQRCode.toggle()
+                    }
+                } label: {
+                    Image(systemName: showQRCode ? "qrcode.viewfinder" : "qrcode")
+                        .foregroundStyle(showQRCode ? .blue : .primary)
+                }
+                .buttonStyle(.borderless)
+                .help("QRコードでペアリング")
+            }
+
+            if showQRCode, let payload = engine.pairingURLString, let qrImage = generateQRCode(from: payload) {
+                VStack(spacing: 6) {
+                    Image(nsImage: qrImage)
+                        .interpolation(.none)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 152, height: 152)
+                        .padding(10)
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    Text("iPhone の Kagamina で読み取って接続")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
             }
         }
+    }
+
+    private func generateQRCode(from string: String) -> NSImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(string.utf8)
+        filter.correctionLevel = "M"
+        guard let outputImage = filter.outputImage else { return nil }
+        let scaled = outputImage.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
+        guard let cgImage = Self.ciContext.createCGImage(scaled, from: scaled.extent) else { return nil }
+        return NSImage(cgImage: cgImage, size: NSSize(width: scaled.extent.width, height: scaled.extent.height))
     }
 
     private var permissionsSection: some View {

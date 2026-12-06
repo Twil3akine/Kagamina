@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct iOSClientApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
     @State private var client = RemoteClientEngine()
 
     var body: some Scene {
@@ -51,6 +52,14 @@ struct iOSClientApp: App {
                 }
             }
             .preferredColorScheme(.dark)
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    client.handleSceneDidBecomeActive()
+                }
+            }
+            .onOpenURL { url in
+                client.applyPairingURL(url)
+            }
         }
     }
 }

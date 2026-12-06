@@ -4,6 +4,7 @@ import AppKit
 import CoreGraphics
 import ApplicationServices
 import ServiceManagement
+import IOKit.pwr_mgt
 import KagaminaCore
 
 @MainActor
@@ -75,6 +76,8 @@ final class HostEngine {
     private var clipboardTimer: Timer?
     private var lastPasteboardChangeCount: Int = NSPasteboard.general.changeCount
     private var lastSyncedClipboardText: String?
+    private var sleepAssertionID: IOPMAssertionID = 0
+    private var isHoldingSleepAssertion = false
 
     private static let passcodeKey = "Kagamina.HostPasscode"
 
@@ -248,6 +251,7 @@ final class HostEngine {
     }
 
     func disconnectClient() {
+        releaseSleepAssertion()
         statusTimer?.invalidate()
         statusTimer = nil
         clipboardTimer?.invalidate()
@@ -359,6 +363,7 @@ final class HostEngine {
                 connectedClientName = hello.clientName
                 statusText = "\(hello.clientName) と接続中"
                 lastError = nil
+                acquireSleepAssertion()
 
                 refreshDisplays()
                 let mainBounds = CGDisplayBounds(CGMainDisplayID())
@@ -621,5 +626,45 @@ final class HostEngine {
         pb.clearContents()
         pb.setString(text, forType: .string)
         lastPasteboardChangeCount = pb.changeCount
+    }
+
+    // MARK: - Sleep Prevention (IOPMAssertion)
+
+    private func acquireSleepAssertion() {
+        guard !isHoldingSleepAssertion else { return }
+        var id: IOPMAssertionID = 0
+        let result = IOPMAssertionCreateWithName(
+            kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
+            IOPMAssertionLevel(kIOPMAssertionLevelOn),
+            "Kagamina active remote desktop session" as CFString,
+            &id
+        )
+        if result == kIOReturnSuccess {
+            sleepAssertionID = id
+            isHoldingSleepAssertion = true
+        }
+    }
+
+    private func releaseSleepAssertion() {
+        guard isHoldingSleepAssertion else { return }
+        IOPMAssertionRelease(sleepAssertionID)
+        sleepAssertionID = 0
+        isHoldingSleepAssertion = false
+    }
+
+    var pairingURLString: String? {
+        guard !tailscaleIP.isEmpty, !tailscaleIP.hasPrefix("未検出"), !tailscaleIP.hasPrefix("検出中") else {
+            return nil
+        }
+        var components = URLComponents()
+        components.scheme = "kagamina"
+        components.host = "connect"
+        components.queryItems = [
+            URLQueryItem(name: "host", value: tailscaleIP),
+            URLQueryItem(name: "port", value: "\(port)"),
+            URLQueryItem(name: "passcode", value: passcode),
+            URLQueryItem(name: "name", value: Host.current().localizedName ?? "Mac")
+        ]
+        return components.string
     }
 }

@@ -17,11 +17,24 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.0</string>
+	<string>1.2.0</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>org.kagamina.url</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kagamina</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>3</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Mac 側メニューバーに表示されたペアリング用 QR コードを読み取るためにカメラを使用します。</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_kagamina._tcp</string>

@@ -3,6 +3,7 @@ import KagaminaCore
 
 struct ConnectView: View {
     @Bindable var client: RemoteClientEngine
+    @State private var showQRScanner = false
 
     var body: some View {
         NavigationStack {
@@ -25,6 +26,34 @@ struct ConnectView: View {
                                 }
                             }
                             .disabled(client.state == .connecting || client.state == .authenticating)
+                        }
+                    }
+                }
+
+                if !client.savedProfiles.isEmpty {
+                    Section("最近の接続先") {
+                        ForEach(client.savedProfiles) { profile in
+                            Button {
+                                client.connect(to: profile)
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(profile.name)
+                                            .foregroundStyle(.primary)
+                                            .fontWeight(.medium)
+                                        Text("\(profile.hostAddress):\(profile.port)")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "arrow.right.circle.fill")
+                                        .foregroundStyle(.blue)
+                                }
+                            }
+                            .disabled(client.state == .connecting || client.state == .authenticating)
+                        }
+                        .onDelete { offsets in
+                            client.deleteSavedProfiles(at: offsets)
                         }
                     }
                 }
@@ -71,6 +100,7 @@ struct ConnectView: View {
                     }
 
                     Toggle("動的ビットレート制御 (ABR)", isOn: $client.adaptiveBitrate)
+                    Toggle("自動再接続（バックグラウンド復帰対応）", isOn: $client.autoReconnect)
                     Toggle("システム音声を転送", isOn: $client.enableAudio)
                     Toggle("仮想ディスプレイを自動生成", isOn: $client.useVirtualDisplay)
                 }
@@ -116,6 +146,20 @@ struct ConnectView: View {
                 .font(.footnote)
             }
             .navigationTitle("Kagamina")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showQRScanner = true
+                    } label: {
+                        Label("QR 読取", systemImage: "qrcode.viewfinder")
+                    }
+                }
+            }
+            .sheet(isPresented: $showQRScanner) {
+                QRScannerSheet { url in
+                    client.applyPairingURL(url)
+                }
+            }
             .onAppear {
                 client.startBrowsing()
             }

@@ -43,6 +43,20 @@ struct RemoteSessionView: View {
                     if showHUD {
                         telemetryPill
                     }
+                    if client.isReconnecting {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.mini)
+                                .tint(.white)
+                            Text("再接続中 (\(client.reconnectAttempt)/5)...")
+                        }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.orange.opacity(0.85), in: Capsule())
+                        .transition(.scale.combined(with: .opacity))
+                    }
                     if isDragLocked {
                         Button {
                             isDragLocked = false

@@ -19,6 +19,7 @@
 		2B46D5748888B09B344739FC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E8FF69C64F707066EC246C57 /* Assets.xcassets */; };
 		3183EB6CEAC19565051DD76E /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 783F1739973A9C2FE7D0EC2E /* Metal.framework */; };
 		32576D1DAEC4591BD564EAC8 /* ConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 873B49BA58DCD6470ECE9A98 /* ConnectView.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6E5D4C3B2A1908172635445 /* QRScannerView.swift */; };
 		5C27BD4563D2955A2E233CAD /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CE46173C4340309E2EF2BC8C /* CoreVideo.framework */; };
 		6083A9F83F8C4AB83596AB54 /* iOSClientApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAA46A44BE1D7254F653A4AB /* iOSClientApp.swift */; };
 		67C5C0A0C480A9CB0FF10544 /* KagaminaCore in Frameworks */ = {isa = PBXBuildFile; productRef = B55435739FDACEAA847B2969 /* KagaminaCore */; };
@@ -52,6 +53,7 @@
 		7EDAD98C5DFA4696C3981212 /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
 		80B9DDCB2A7004DAB2997FB1 /* KagaminaiOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KagaminaiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		873B49BA58DCD6470ECE9A98 /* ConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectView.swift; sourceTree = "<group>"; };
+		F6E5D4C3B2A1908172635445 /* QRScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerView.swift; sourceTree = "<group>"; };
 		8893F4110FBD21666FB6A516 /* ScreenCaptureEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureEngine.swift; sourceTree = "<group>"; };
 		92C2D07B63B80FB725062E32 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		964CB1932F93499AFEA89BC7 /* VirtualDisplayManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualDisplayManager.swift; sourceTree = "<group>"; };
@@ -151,6 +153,7 @@
 				92C2D07B63B80FB725062E32 /* Assets.xcassets */,
 				7EDAD98C5DFA4696C3981212 /* AudioPlayer.swift */,
 				873B49BA58DCD6470ECE9A98 /* ConnectView.swift */,
+				F6E5D4C3B2A1908172635445 /* QRScannerView.swift */,
 				CAA46A44BE1D7254F653A4AB /* iOSClientApp.swift */,
 				F66C70160311D7D3B9EF2B1A /* MetalVideoView.swift */,
 				0A153726103EEF6A77E75845 /* RemoteClientEngine.swift */,
@@ -311,6 +314,7 @@
 			files = (
 				A956E4F293C5E1D6A6949549 /* AudioPlayer.swift in Sources */,
 				32576D1DAEC4591BD564EAC8 /* ConnectView.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* QRScannerView.swift in Sources */,
 				F4AA6423615002E91594C638 /* MetalVideoView.swift in Sources */,
 				BA32FE46C22A20031D094DE2 /* RemoteClientEngine.swift in Sources */,
 				1B49A00C1FD457E060426F62 /* RemoteSessionView.swift in Sources */,
@@ -358,7 +362,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -378,7 +382,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -498,7 +502,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -512,7 +516,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

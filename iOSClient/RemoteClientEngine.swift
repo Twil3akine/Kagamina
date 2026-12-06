@@ -39,6 +39,22 @@ final class RemoteClientEngine {
     var adaptiveBitrate: Bool {
         didSet { UserDefaults.standard.set(adaptiveBitrate, forKey: "Kagamina.ABR") }
     }
+    var autoReconnect: Bool {
+        didSet { UserDefaults.standard.set(autoReconnect, forKey: "Kagamina.AutoReconnect") }
+    }
+
+    struct SavedHostProfile: Codable, Identifiable, Equatable {
+        var id: String
+        var name: String
+        var hostAddress: String
+        var port: String
+        var passcode: String
+        var lastConnectedAt: Date
+    }
+
+    var savedProfiles: [SavedHostProfile] = []
+    var isReconnecting: Bool = false
+    var reconnectAttempt: Int = 0
 
     struct DiscoveredHost: Identifiable, Hashable {
         let id: String
@@ -110,6 +126,12 @@ final class RemoteClientEngine {
 
     private var lastFpsDate = Date()
     private var pingTimer: Timer?
+    private var shouldAutoReconnect = false
+    private var lastConnectedHostName: String?
+    private var lastConnectedBonjourHost: DiscoveredHost?
+    private var reconnectTask: Task<Void, Never>?
+
+    private static let savedProfilesKey = "Kagamina.SavedProfiles"
 
     init() {
         let defaults = UserDefaults.standard
@@ -122,6 +144,11 @@ final class RemoteClientEngine {
         self.enableAudio = defaults.object(forKey: "Kagamina.EnableAudio") as? Bool ?? true
         self.useVirtualDisplay = defaults.object(forKey: "Kagamina.VirtualDisplay") as? Bool ?? false
         self.adaptiveBitrate = defaults.object(forKey: "Kagamina.ABR") as? Bool ?? true
+        self.autoReconnect = defaults.object(forKey: "Kagamina.AutoReconnect") as? Bool ?? true
+        if let data = defaults.data(forKey: Self.savedProfilesKey),
+           let decoded = try? JSONDecoder().decode([SavedHostProfile].self, from: data) {
+            self.savedProfiles = decoded
+        }
 
         setupDecoderCallbacks()
     }
@@ -175,12 +202,14 @@ final class RemoteClientEngine {
     }
 
     func connect(to host: DiscoveredHost) {
-        disconnect()
+        cancelReconnectLoop()
+        cleanup()
         let trimmedPasscode = passcode.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedPasscode.isEmpty else {
             state = .failed("Mac 側メニューバーに表示されている6桁パスコードを入力してください。")
             return
         }
+        lastConnectedBonjourHost = host
         let nwConn = NWConnection(
             to: host.endpoint,
             using: FramedConnection.makeLowLatencyParameters(passcode: trimmedPasscode)
@@ -188,8 +217,47 @@ final class RemoteClientEngine {
         startConnection(nwConn)
     }
 
+    func connect(to profile: SavedHostProfile) {
+        hostAddress = profile.hostAddress
+        portString = profile.port
+        passcode = profile.passcode
+        connect()
+    }
+
+    @discardableResult
+    func applyPairingURL(_ url: URL) -> Bool {
+        guard url.scheme == "kagamina",
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let items = components.queryItems else {
+            return false
+        }
+        let dict = Dictionary(uniqueKeysWithValues: items.compactMap { item -> (String, String)? in
+            guard let v = item.value else { return nil }
+            return (item.name, v)
+        })
+        guard let host = dict["host"], !host.isEmpty,
+              let code = dict["passcode"], !code.isEmpty else {
+            return false
+        }
+        hostAddress = host
+        portString = dict["port"] ?? "\(FramedConnection.defaultPort)"
+        passcode = code
+        connect()
+        return true
+    }
+
+    func deleteSavedProfiles(at offsets: IndexSet) {
+        for idx in offsets.sorted(by: >) {
+            if savedProfiles.indices.contains(idx) {
+                savedProfiles.remove(at: idx)
+            }
+        }
+        persistSavedProfiles()
+    }
+
     func connect() {
-        disconnect()
+        cancelReconnectLoop()
+        cleanup()
 
         let trimmedHost = hostAddress.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedHost.isEmpty else {
@@ -207,6 +275,7 @@ final class RemoteClientEngine {
             return
         }
 
+        lastConnectedBonjourHost = nil
         let nwConn = NWConnection(
             host: NWEndpoint.Host(trimmedHost),
             port: nwPort,
@@ -215,8 +284,22 @@ final class RemoteClientEngine {
         startConnection(nwConn)
     }
 
+    func handleSceneDidBecomeActive() {
+        if case .connected = state {
+            if connection == nil || isReconnecting {
+                triggerImmediateReconnect()
+            } else {
+                connection?.sendRaw(type: .requestKeyframe, payload: Data())
+            }
+        } else if shouldAutoReconnect && autoReconnect {
+            triggerImmediateReconnect()
+        }
+    }
+
     private func startConnection(_ nwConn: NWConnection) {
-        state = .connecting
+        if !isReconnecting {
+            state = .connecting
+        }
         let framed = FramedConnection(connection: nwConn, queueLabel: "org.kagamina.ios.conn")
         self.connection = framed
 
@@ -225,22 +308,22 @@ final class RemoteClientEngine {
                 guard let self, self.connection === framed else { return }
                 switch nwState {
                 case .ready:
-                    self.state = .authenticating
+                    if !self.isReconnecting {
+                        self.state = .authenticating
+                    }
                     let hello = AuthHelloMessage(
                         passcode: self.passcode.trimmingCharacters(in: .whitespacesAndNewlines),
                         clientName: UIDevice.current.name
                     )
                     framed.sendJSON(hello, type: .authHello)
                 case .failed(let err):
-                    self.cleanup()
-                    self.state = .failed("接続失敗: \(err.localizedDescription)")
+                    self.handleUnexpectedDrop(errorText: "接続失敗: \(err.localizedDescription)")
                 case .waiting(let err):
-                    self.cleanup()
-                    self.state = .failed("接続失敗（IP・パスコードを確認してください）: \(err.localizedDescription)")
+                    self.handleUnexpectedDrop(errorText: "接続失敗（IP・パスコードを確認してください）: \(err.localizedDescription)")
                 case .cancelled:
                     if case .failed = self.state { return }
-                    self.cleanup()
-                    self.state = .disconnected
+                    if self.isReconnecting { return }
+                    self.handleUnexpectedDrop(errorText: nil)
                 default:
                     break
                 }
@@ -272,8 +355,129 @@ final class RemoteClientEngine {
     }
 
     func disconnect() {
+        shouldAutoReconnect = false
+        cancelReconnectLoop()
         cleanup()
         state = .disconnected
+    }
+
+    private func cancelReconnectLoop() {
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        isReconnecting = false
+        reconnectAttempt = 0
+    }
+
+    private func handleUnexpectedDrop(errorText: String?) {
+        cleanup()
+        if shouldAutoReconnect && autoReconnect {
+            scheduleReconnect(lastError: errorText)
+            return
+        }
+        if let errorText {
+            state = .failed(errorText)
+        } else {
+            state = .disconnected
+        }
+    }
+
+    private func scheduleReconnect(lastError: String?) {
+        let maxAttempts = 5
+        guard reconnectAttempt < maxAttempts else {
+            shouldAutoReconnect = false
+            cancelReconnectLoop()
+            state = .failed(lastError ?? "再接続に失敗しました。")
+            return
+        }
+
+        isReconnecting = true
+        reconnectAttempt += 1
+        let delays: [Double] = [0.6, 1.5, 3.0, 5.0, 5.0]
+        let delaySec = delays[min(reconnectAttempt - 1, delays.count - 1)]
+
+        if case .connected = state {
+            // Keep session view visible while reconnecting
+        } else if let name = lastConnectedHostName {
+            state = .connected(hostName: name)
+        }
+
+        reconnectTask?.cancel()
+        reconnectTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delaySec * 1_000_000_000))
+            guard let self, !Task.isCancelled, self.shouldAutoReconnect else { return }
+            self.attemptReconnectNow()
+        }
+    }
+
+    private func triggerImmediateReconnect() {
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        reconnectAttempt = 0
+        isReconnecting = true
+        attemptReconnectNow()
+    }
+
+    private func attemptReconnectNow() {
+        cleanup()
+        let trimmedPasscode = passcode.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedPasscode.isEmpty else {
+            shouldAutoReconnect = false
+            cancelReconnectLoop()
+            state = .disconnected
+            return
+        }
+        if let bonjour = lastConnectedBonjourHost {
+            let nwConn = NWConnection(
+                to: bonjour.endpoint,
+                using: FramedConnection.makeLowLatencyParameters(passcode: trimmedPasscode)
+            )
+            startConnection(nwConn)
+            return
+        }
+        let trimmedHost = hostAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedHost.isEmpty,
+              let portNum = UInt16(portString.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let nwPort = NWEndpoint.Port(rawValue: portNum) else {
+            shouldAutoReconnect = false
+            cancelReconnectLoop()
+            state = .disconnected
+            return
+        }
+        let nwConn = NWConnection(
+            host: NWEndpoint.Host(trimmedHost),
+            port: nwPort,
+            using: FramedConnection.makeLowLatencyParameters(passcode: trimmedPasscode)
+        )
+        startConnection(nwConn)
+    }
+
+    private func saveCurrentProfile(hostName: String) {
+        let trimmedHost = hostAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedPort = portString.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedPasscode = passcode.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedHost.isEmpty, !trimmedPasscode.isEmpty else { return }
+
+        let profileID = "\(trimmedHost):\(trimmedPort)"
+        let profile = SavedHostProfile(
+            id: profileID,
+            name: hostName,
+            hostAddress: trimmedHost,
+            port: trimmedPort.isEmpty ? "\(FramedConnection.defaultPort)" : trimmedPort,
+            passcode: trimmedPasscode,
+            lastConnectedAt: Date()
+        )
+        savedProfiles.removeAll { $0.id == profileID }
+        savedProfiles.insert(profile, at: 0)
+        if savedProfiles.count > 8 {
+            savedProfiles = Array(savedProfiles.prefix(8))
+        }
+        persistSavedProfiles()
+    }
+
+    private func persistSavedProfiles() {
+        if let data = try? JSONEncoder().encode(savedProfiles) {
+            UserDefaults.standard.set(data, forKey: Self.savedProfilesKey)
+        }
     }
 
     private func cleanup() {
@@ -296,15 +500,21 @@ final class RemoteClientEngine {
         case .authResult:
             guard let res = try? JSONDecoder().decode(AuthResultMessage.self, from: frame.payload) else { return }
             if res.accepted {
+                cancelReconnectLoop()
+                shouldAutoReconnect = true
+                lastConnectedHostName = res.hostName
                 availableDisplays = res.displays
                 if selectedDisplayID == nil, let main = res.displays.first(where: { $0.isMain }) ?? res.displays.first {
                     selectedDisplayID = main.id
                 }
                 state = .connected(hostName: res.hostName)
                 UIApplication.shared.isIdleTimerDisabled = true
+                saveCurrentProfile(hostName: res.hostName)
                 sendCurrentStreamConfig()
                 startPingTimer()
             } else {
+                shouldAutoReconnect = false
+                cancelReconnectLoop()
                 cleanup()
                 state = .failed(res.reason ?? "認証が拒否されました。")
             }
