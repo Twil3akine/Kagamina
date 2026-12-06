@@ -5,21 +5,21 @@ struct RemoteSessionView: View {
     @Bindable var client: RemoteClientEngine
     let hostName: String
 
-    @State private var touchMode: TouchInteractionMode = .trackpad
-    @State private var cursorSensitivity: Double = 1.65
+    @AppStorage("Kagamina.TouchMode") private var touchMode: TouchInteractionMode = .trackpad
+    @AppStorage("Kagamina.CursorSensitivity") private var cursorSensitivity: Double = 1.65
     @AppStorage("Kagamina.Sharpness") private var sharpness: Double = 0.45
-    @State private var edgeSwipeSpaceSwitch: Bool = true
+    @AppStorage("Kagamina.EdgeSwipeSpaceSwitch") private var edgeSwipeSpaceSwitch: Bool = true
     @State private var resetZoomTrigger: Int = 0
     @State private var isDragLocked: Bool = false
 
     @State private var showToolbar: Bool = false
-    @State private var showHUD: Bool = true
+    @AppStorage("Kagamina.ShowHUD") private var showHUD: Bool = true
     @State private var showJapaneseComposer: Bool = false
     @State private var showSettingsSheet: Bool = false
     @State private var isLandscapeLocked: Bool = false
 
     @State private var composeText: String = ""
-    @State private var sendEnterWithText: Bool = false
+    @AppStorage("Kagamina.SendEnterWithText") private var sendEnterWithText: Bool = false
     @FocusState private var composerFocused: Bool
 
     var body: some View {
