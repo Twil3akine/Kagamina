@@ -10,9 +10,9 @@ Designed for self-hosted, private-network use (Tailscale / WireGuard / LAN) with
 
 - **End-to-End TLS-PSK Encryption**
   - All video, audio, input, and clipboard traffic is encrypted in transit with **TLS 1.2 PSK (`AES-256-GCM-SHA384` / `AES-128-GCM-SHA256`)** using a 256-bit key derived via SHA-256 from the host's 6-digit passcode — no certificates or external CA required.
-- **Hardware-Accelerated Video & Audio Pipeline**
-  - **macOS Host:** Captures display and 48kHz system audio simultaneously via `ScreenCaptureKit`, hardware-encoded with `VideoToolbox` (HEVC / H.264, zero-frame lookahead delay, explicit BT.709 color tagging).
-  - **iOS Client:** Hardware-decoded via `VideoToolbox` (asynchronous, zero temporal reorder buffer) and rendered zero-copy (`CVMetalTextureCache`) through a custom **120Hz Metal NV12 (BT.709) shader** with dirty-flag frame skipping to minimize battery usage.
+- **Hardware-Accelerated Video & Power-Optimized Audio Pipeline**
+  - **macOS Host:** Captures display and 48kHz system audio simultaneously via `ScreenCaptureKit`, hardware-encoded with `VideoToolbox` (HEVC / H.264, zero-frame lookahead delay, explicit BT.709 color tagging). System audio is compressed with **AAC-LC (128 kbps)** and **silence suppression (DTX)** to cut audio bandwidth by ~12× and transmit 0 kbps during silence.
+  - **iOS Client:** Hardware-decoded via `VideoToolbox` (asynchronous, zero temporal reorder buffer) and rendered zero-copy (`CVMetalTextureCache`) through a custom **event-driven Metal NV12 (BT.709) shader** (waking the GPU only on new frames or viewport changes, plus automatic audio engine sleep during silence and a dedicated **Power Saver 1080p/30fps** preset).
 - **Ultra-Low-Latency Input & Native Trackpad Feel**
   - Fixed **12-byte binary input protocol** (`BinaryInputPacket`) processed directly on the `userInteractive` network queue, bypassing `@MainActor`.
   - Sub-pixel pointer & scroll accumulation, 120Hz `CADisplayLink` inertial scroll momentum, axis locking, and zero-delay single tap.

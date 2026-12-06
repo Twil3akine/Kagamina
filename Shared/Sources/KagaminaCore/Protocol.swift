@@ -165,24 +165,38 @@ public struct VideoPacket: Sendable {
     }
 }
 
+public enum AudioCodecType: UInt8, Sendable {
+    case pcmInt16 = 0
+    case aacLC    = 1
+}
+
 /// Audio packet header (8 bytes):
 /// [0..3]: sampleRate (UInt32 BE)
 /// [4]: channels (UInt8)
-/// [5]: bitsPerSample (UInt8, 16 for Int16 PCM)
-/// [6..7]: reserved (UInt16)
-/// Remaining bytes: interleaved Int16 PCM samples
+/// [5]: bitsPerSample (UInt8, 16 for Int16 PCM / AAC-LC)
+/// [6]: codec (UInt8, 0 = pcmInt16, 1 = aacLC)
+/// [7]: reserved (UInt8)
+/// Remaining bytes: interleaved Int16 PCM samples or single raw AAC-LC access unit
 public struct AudioPacket: Sendable {
     public static let headerSize = 8
 
     public let sampleRate: UInt32
     public let channels: UInt8
     public let bitsPerSample: UInt8
+    public let codec: AudioCodecType
     public let pcmData: Data
 
-    public init(sampleRate: UInt32 = 48_000, channels: UInt8 = 2, bitsPerSample: UInt8 = 16, pcmData: Data) {
+    public init(
+        sampleRate: UInt32 = 48_000,
+        channels: UInt8 = 2,
+        bitsPerSample: UInt8 = 16,
+        codec: AudioCodecType = .pcmInt16,
+        pcmData: Data
+    ) {
         self.sampleRate = sampleRate
         self.channels = channels
         self.bitsPerSample = bitsPerSample
+        self.codec = codec
         self.pcmData = pcmData
     }
 
@@ -192,7 +206,7 @@ public struct AudioPacket: Sendable {
         withUnsafeBytes(of: &srBE) { out.append(contentsOf: $0) }
         out.append(channels)
         out.append(bitsPerSample)
-        out.append(0)
+        out.append(codec.rawValue)
         out.append(0)
         out.append(pcmData)
         return out
@@ -206,8 +220,9 @@ public struct AudioPacket: Sendable {
             | UInt32(data[3])
         let ch = data[4]
         let bps = data[5]
+        let codec = AudioCodecType(rawValue: data[6]) ?? .pcmInt16
         let pcm = data.subdata(in: headerSize..<data.count)
-        return AudioPacket(sampleRate: sr, channels: ch, bitsPerSample: bps, pcmData: pcm)
+        return AudioPacket(sampleRate: sr, channels: ch, bitsPerSample: bps, codec: codec, pcmData: pcm)
     }
 }
 

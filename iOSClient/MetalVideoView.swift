@@ -16,6 +16,7 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
     private let commandQueue: MTLCommandQueue
     private let pipelineState: MTLRenderPipelineState
     private var textureCache: CVMetalTextureCache?
+    private weak var mtkView: MTKView?
 
     private let frameLock = NSLock()
     private var latestPixelBuffer: CVPixelBuffer?
@@ -23,16 +24,33 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
     private var _zoomScale: Float = 1.0
     private var _panOffset: SIMD2<Float> = .zero
     private var needsRender: Bool = false
+    private var redrawScheduled: Bool = false
     private var renderedFrameCount: UInt64 = 0
 
     var zoomScale: Float {
         get { frameLock.lock(); defer { frameLock.unlock() }; return _zoomScale }
-        set { frameLock.lock(); _zoomScale = newValue; needsRender = true; frameLock.unlock() }
+        set {
+            frameLock.lock()
+            _zoomScale = newValue
+            needsRender = true
+            let shouldSchedule = !redrawScheduled
+            if shouldSchedule { redrawScheduled = true }
+            frameLock.unlock()
+            if shouldSchedule { scheduleViewRedraw() }
+        }
     }
 
     var panOffset: SIMD2<Float> {
         get { frameLock.lock(); defer { frameLock.unlock() }; return _panOffset }
-        set { frameLock.lock(); _panOffset = newValue; needsRender = true; frameLock.unlock() }
+        set {
+            frameLock.lock()
+            _panOffset = newValue
+            needsRender = true
+            let shouldSchedule = !redrawScheduled
+            if shouldSchedule { redrawScheduled = true }
+            frameLock.unlock()
+            if shouldSchedule { scheduleViewRedraw() }
+        }
     }
 
     @MainActor
@@ -57,19 +75,26 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         self.device = dev
         self.commandQueue = queue
         self.pipelineState = pipeline
+        self.mtkView = mtkView
         super.init()
 
         mtkView.device = dev
         mtkView.framebufferOnly = true
         mtkView.colorPixelFormat = .bgra8Unorm
         mtkView.clearColor = MTLClearColor(red: 0.04, green: 0.04, blue: 0.05, alpha: 1.0)
-        mtkView.preferredFramesPerSecond = 120
-        mtkView.enableSetNeedsDisplay = false
-        mtkView.isPaused = false
+        // Event-driven rendering: wake GPU/CPU only when a new frame arrives or viewport changes
+        mtkView.enableSetNeedsDisplay = true
+        mtkView.isPaused = true
 
         var cache: CVMetalTextureCache?
         CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, dev, nil, &cache)
         self.textureCache = cache
+    }
+
+    private func scheduleViewRedraw() {
+        DispatchQueue.main.async { [weak self] in
+            self?.mtkView?.setNeedsDisplay()
+        }
     }
 
     func updateFrame(_ pixelBuffer: CVPixelBuffer) {
@@ -81,7 +106,13 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
             videoAspect = w / h
         }
         needsRender = true
+        let shouldSchedule = !redrawScheduled
+        if shouldSchedule { redrawScheduled = true }
         frameLock.unlock()
+
+        if shouldSchedule {
+            scheduleViewRedraw()
+        }
     }
 
     func setViewport(zoom: Float, pan: SIMD2<Float>) {
@@ -89,7 +120,13 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         _zoomScale = zoom
         _panOffset = pan
         needsRender = true
+        let shouldSchedule = !redrawScheduled
+        if shouldSchedule { redrawScheduled = true }
         frameLock.unlock()
+
+        if shouldSchedule {
+            scheduleViewRedraw()
+        }
     }
 
     func resetViewport() {
@@ -97,17 +134,30 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         _zoomScale = 1.0
         _panOffset = .zero
         needsRender = true
+        let shouldSchedule = !redrawScheduled
+        if shouldSchedule { redrawScheduled = true }
         frameLock.unlock()
+
+        if shouldSchedule {
+            scheduleViewRedraw()
+        }
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
         frameLock.lock()
         needsRender = true
+        let shouldSchedule = !redrawScheduled
+        if shouldSchedule { redrawScheduled = true }
         frameLock.unlock()
+
+        if shouldSchedule {
+            scheduleViewRedraw()
+        }
     }
 
     func draw(in view: MTKView) {
         frameLock.lock()
+        redrawScheduled = false
         guard needsRender, let pixelBuffer = latestPixelBuffer else {
             frameLock.unlock()
             return

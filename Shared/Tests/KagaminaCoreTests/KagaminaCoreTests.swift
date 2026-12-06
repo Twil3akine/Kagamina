@@ -47,11 +47,21 @@ import Network
     #expect(decodedVP?.parameterSets[0] == Data([1, 2, 3]))
     #expect(decodedVP?.sampleData == Data([9, 8, 7, 6]))
 
-    let ap = AudioPacket(sampleRate: 48_000, channels: 2, bitsPerSample: 16, pcmData: Data([0, 1, 2, 3]))
+    let ap = AudioPacket(sampleRate: 48_000, channels: 2, bitsPerSample: 16, codec: .pcmInt16, pcmData: Data([0, 1, 2, 3]))
     let decodedAP = AudioPacket.decode(from: ap.encode())
     #expect(decodedAP?.sampleRate == 48_000)
     #expect(decodedAP?.channels == 2)
+    #expect(decodedAP?.codec == .pcmInt16)
     #expect(decodedAP?.pcmData == Data([0, 1, 2, 3]))
+
+    let aac = AudioPacket(sampleRate: 48_000, channels: 2, bitsPerSample: 16, codec: .aacLC, pcmData: Data([0x21, 0x10, 0x04]))
+    let decodedAAC = AudioPacket.decode(from: aac.encode())
+    #expect(decodedAAC?.codec == .aacLC)
+    #expect(decodedAAC?.pcmData == Data([0x21, 0x10, 0x04]))
+
+    #expect(QualityPreset.powerSaver.fps == 30)
+    #expect(QualityPreset.powerSaver.width == 1920)
+    #expect(QualityPreset.powerSaver.targetBitrateBps == 4_500_000)
 }
 
 @Test func tlsPSKLoopbackRoundTrip() async throws {
