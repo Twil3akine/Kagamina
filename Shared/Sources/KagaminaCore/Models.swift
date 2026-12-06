@@ -18,6 +18,7 @@ public enum QualityPreset: String, Codable, Sendable, CaseIterable, Identifiable
     case ultraLowLatency = "ultra_low_latency"
     case balanced = "balanced"
     case crispText = "crisp_text"
+    case retina = "retina"
     case powerSaver = "power_saver"
     case cellular = "cellular"
 
@@ -28,6 +29,7 @@ public enum QualityPreset: String, Codable, Sendable, CaseIterable, Identifiable
         case .ultraLowLatency: return "超低遅延 (1080p / 60fps)"
         case .balanced: return "バランス (1080p / 60fps)"
         case .crispText: return "文字くっきり (1440p / 60fps)"
+        case .retina: return "Retina 最高画質 (3K / 60fps)"
         case .powerSaver: return "省電力 (1080p / 30fps)"
         case .cellular: return "モバイル回線 (720p / 30fps)"
         }
@@ -38,6 +40,7 @@ public enum QualityPreset: String, Codable, Sendable, CaseIterable, Identifiable
         case .ultraLowLatency: return 1920
         case .balanced: return 1920
         case .crispText: return 2560
+        case .retina: return 3072
         case .powerSaver: return 1920
         case .cellular: return 1280
         }
@@ -48,6 +51,7 @@ public enum QualityPreset: String, Codable, Sendable, CaseIterable, Identifiable
         case .ultraLowLatency: return 1080
         case .balanced: return 1080
         case .crispText: return 1440
+        case .retina: return 1920
         case .powerSaver: return 1080
         case .cellular: return 720
         }
@@ -58,6 +62,7 @@ public enum QualityPreset: String, Codable, Sendable, CaseIterable, Identifiable
         case .ultraLowLatency: return 60
         case .balanced: return 60
         case .crispText: return 60
+        case .retina: return 60
         case .powerSaver: return 30
         case .cellular: return 30
         }
@@ -68,6 +73,7 @@ public enum QualityPreset: String, Codable, Sendable, CaseIterable, Identifiable
         case .ultraLowLatency: return 8_000_000
         case .balanced: return 12_000_000
         case .crispText: return 18_000_000
+        case .retina: return 24_000_000
         case .powerSaver: return 4_500_000
         case .cellular: return 3_500_000
         }
@@ -78,6 +84,7 @@ public enum QualityPreset: String, Codable, Sendable, CaseIterable, Identifiable
         case .ultraLowLatency: return 2_000_000
         case .balanced: return 2_500_000
         case .crispText: return 4_000_000
+        case .retina: return 6_000_000
         case .powerSaver: return 1_200_000
         case .cellular: return 1_000_000
         }

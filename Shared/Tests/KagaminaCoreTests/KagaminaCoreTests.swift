@@ -62,6 +62,10 @@ import Network
     #expect(QualityPreset.powerSaver.fps == 30)
     #expect(QualityPreset.powerSaver.width == 1920)
     #expect(QualityPreset.powerSaver.targetBitrateBps == 4_500_000)
+
+    #expect(QualityPreset.retina.fps == 60)
+    #expect(QualityPreset.retina.width == 3072)
+    #expect(QualityPreset.retina.targetBitrateBps == 24_000_000)
 }
 
 @Test func tlsPSKLoopbackRoundTrip() async throws {

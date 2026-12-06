@@ -53,19 +53,21 @@ final class ScreenCaptureEngine: NSObject, @unchecked Sendable, SCStreamOutput, 
         let filter = SCContentFilter(display: targetDisplay, excludingWindows: [])
         let config = SCStreamConfiguration()
 
-        // Preserve display aspect ratio within target bounds, rounding to even dimensions for video codecs
-        let dispW = Double(targetDisplay.width)
-        let dispH = Double(targetDisplay.height)
-        let scale = min(Double(targetWidth) / max(dispW, 1), Double(targetHeight) / max(dispH, 1), 1.0)
-        let outW = max(320, (Int(dispW * scale) / 2) * 2)
-        let outH = max(240, (Int(dispH * scale) / 2) * 2)
+        // Use native physical Retina pixel dimensions (not logical points) so 1440p / 3K presets capture full detail
+        let mode = CGDisplayCopyDisplayMode(targetDisplay.displayID)
+        let physW = Double(mode?.pixelWidth ?? targetDisplay.width)
+        let physH = Double(mode?.pixelHeight ?? targetDisplay.height)
+        let scale = min(Double(targetWidth) / max(physW, 1), Double(targetHeight) / max(physH, 1), 1.0)
+        let outW = max(320, (Int(physW * scale) / 2) * 2)
+        let outH = max(240, (Int(physH * scale) / 2) * 2)
 
         config.width = outW
         config.height = outH
         config.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(max(fps, 15)))
         config.queueDepth = 3
         config.showsCursor = true
-        config.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        config.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
+        config.colorSpaceName = CGColorSpace.sRGB
         config.capturesAudio = enableAudio
         if enableAudio {
             config.excludesCurrentProcessAudio = true

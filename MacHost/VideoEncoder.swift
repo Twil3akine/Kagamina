@@ -111,14 +111,15 @@ final class VideoEncoder: @unchecked Sendable {
     private func applyBitrate(_ bps: Int, to s: VTCompressionSession) {
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AverageBitRate, value: bps as CFNumber)
         let bytesPerSecond = max(bps / 8, 128_000)
-        let limits: [NSNumber] = [NSNumber(value: Int(Double(bytesPerSecond) * 1.35)), NSNumber(value: 1.0)]
+        // Allow up to 2.0x burst headroom so sudden scrolls and Space switches stay crisp without macroblocking
+        let limits: [NSNumber] = [NSNumber(value: Int(Double(bytesPerSecond) * 2.0)), NSNumber(value: 1.0)]
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_DataRateLimits, value: limits as CFArray)
     }
 
     func updateBitrate(_ newBitrateBps: Int) {
         lock.lock()
         defer { lock.unlock() }
-        let clamped = max(500_000, min(newBitrateBps, 40_000_000))
+        let clamped = max(500_000, min(newBitrateBps, 50_000_000))
         guard clamped != bitrateBps, let s = session else { return }
         bitrateBps = clamped
         applyBitrate(clamped, to: s)

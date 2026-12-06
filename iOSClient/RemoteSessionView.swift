@@ -7,6 +7,7 @@ struct RemoteSessionView: View {
 
     @State private var touchMode: TouchInteractionMode = .trackpad
     @State private var cursorSensitivity: Double = 1.65
+    @AppStorage("Kagamina.Sharpness") private var sharpness: Double = 0.45
     @State private var edgeSwipeSpaceSwitch: Bool = true
     @State private var resetZoomTrigger: Int = 0
     @State private var isDragLocked: Bool = false
@@ -28,6 +29,7 @@ struct RemoteSessionView: View {
                 client: client,
                 touchMode: touchMode,
                 cursorSensitivity: cursorSensitivity,
+                sharpness: sharpness,
                 edgeSwipeSpaceSwitch: edgeSwipeSpaceSwitch,
                 resetZoomTrigger: resetZoomTrigger,
                 isDragLocked: $isDragLocked
@@ -273,6 +275,13 @@ struct RemoteSessionView: View {
 
                     Toggle("画面端スワイプでスペース切替", isOn: $edgeSwipeSpaceSwitch)
                     Toggle("ステータス HUD を表示", isOn: $showHUD)
+                }
+
+                Section("映像表示（iOS 側リアルタイム処理）") {
+                    VStack(alignment: .leading) {
+                        Text(String(format: "文字シャープニング (CAS): %d%%", Int((sharpness * 100).rounded())))
+                        Slider(value: $sharpness, in: 0.0...1.0, step: 0.05)
+                    }
                 }
 
                 Section("配信品質（リアルタイム変更）") {

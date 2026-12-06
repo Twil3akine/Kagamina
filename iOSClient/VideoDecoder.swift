@@ -199,7 +199,7 @@ final class VideoDecoder: @unchecked Sendable {
 
     private func makeDecompressionSession(formatDescription: CMVideoFormatDescription) -> VTDecompressionSession? {
         let destAttrs: [CFString: Any] = [
-            kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+            kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
             kCVPixelBufferMetalCompatibilityKey: true
         ]
         var sessionOut: VTDecompressionSession?

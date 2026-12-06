@@ -11,6 +11,11 @@ struct ViewportUniforms {
     var offset: SIMD2<Float>
 }
 
+struct FragmentUniforms {
+    var sharpness: Float
+    var isFullRange: Float
+}
+
 final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
     private let device: MTLDevice
     private let commandQueue: MTLCommandQueue
@@ -23,9 +28,28 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
     private var videoAspect: Float = 16.0 / 9.0
     private var _zoomScale: Float = 1.0
     private var _panOffset: SIMD2<Float> = .zero
+    private var _sharpness: Float = 0.45
     private var needsRender: Bool = false
     private var redrawScheduled: Bool = false
     private var renderedFrameCount: UInt64 = 0
+
+    var sharpness: Float {
+        get { frameLock.lock(); defer { frameLock.unlock() }; return _sharpness }
+        set {
+            let clamped = max(0.0, min(1.0, newValue))
+            frameLock.lock()
+            if abs(_sharpness - clamped) < 0.001 {
+                frameLock.unlock()
+                return
+            }
+            _sharpness = clamped
+            needsRender = true
+            let shouldSchedule = !redrawScheduled
+            if shouldSchedule { redrawScheduled = true }
+            frameLock.unlock()
+            if shouldSchedule { scheduleViewRedraw() }
+        }
+    }
 
     var zoomScale: Float {
         get { frameLock.lock(); defer { frameLock.unlock() }; return _zoomScale }
@@ -166,6 +190,7 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         let vAspect = videoAspect
         let zScale = _zoomScale
         let pOffset = _panOffset
+        let sharp = _sharpness
         renderedFrameCount &+= 1
         let shouldFlush = (renderedFrameCount % 60 == 0)
         frameLock.unlock()
@@ -220,8 +245,13 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
             offset: pOffset
         )
 
+        let pixelFormat = CVPixelBufferGetPixelFormatType(pixelBuffer)
+        let isFullRange: Float = (pixelFormat == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange) ? 1.0 : 0.0
+        var fragUniforms = FragmentUniforms(sharpness: sharp, isFullRange: isFullRange)
+
         encoder.setRenderPipelineState(pipelineState)
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<ViewportUniforms>.stride, index: 0)
+        encoder.setFragmentBytes(&fragUniforms, length: MemoryLayout<FragmentUniforms>.stride, index: 0)
         encoder.setFragmentTexture(texY, index: 0)
         encoder.setFragmentTexture(texUV, index: 1)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
@@ -369,6 +399,7 @@ struct MetalVideoView: UIViewRepresentable {
     let client: RemoteClientEngine
     let touchMode: TouchInteractionMode
     let cursorSensitivity: Double
+    let sharpness: Double
     let edgeSwipeSpaceSwitch: Bool
     let resetZoomTrigger: Int
     @Binding var isDragLocked: Bool
@@ -392,6 +423,7 @@ struct MetalVideoView: UIViewRepresentable {
         }
 
         if let renderer = MetalVideoRenderer(mtkView: mtkView) {
+            renderer.sharpness = Float(sharpness)
             mtkView.delegate = renderer
             context.coordinator.renderer = renderer
             client.attachRenderer(renderer)
@@ -408,6 +440,7 @@ struct MetalVideoView: UIViewRepresentable {
         context.coordinator.touchMode = touchMode
         context.coordinator.cursorSensitivity = cursorSensitivity
         context.coordinator.edgeSwipeSpaceSwitch = edgeSwipeSpaceSwitch
+        context.coordinator.renderer?.sharpness = Float(sharpness)
         context.coordinator.syncExternalDragLock(isDragLocked)
         if context.coordinator.lastResetTrigger != resetZoomTrigger {
             context.coordinator.lastResetTrigger = resetZoomTrigger
