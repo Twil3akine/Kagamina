@@ -169,6 +169,7 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
 
     /// Maps a UIKit touch point to normalized [0, 1] macOS display coordinates,
     /// accurately accounting for letterboxing (aspect ratio), GPU pinch-to-zoom, and viewport pan.
+    @MainActor
     func normalizedVideoPoint(for location: CGPoint, in view: UIView) -> (Float, Float) {
         let viewW = max(Float(view.bounds.width), 1.0)
         let viewH = max(Float(view.bounds.height), 1.0)
