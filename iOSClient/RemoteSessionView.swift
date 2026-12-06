@@ -346,7 +346,7 @@ struct RemoteSessionView: View {
                     .bold()
                 }
             }
-            .navigationTitle("セッション設定")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("閉じる") { showSettingsSheet = false }

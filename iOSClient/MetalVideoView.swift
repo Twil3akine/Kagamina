@@ -167,6 +167,38 @@ final class MetalVideoRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         }
     }
 
+    /// Maps a UIKit touch point to normalized [0, 1] macOS display coordinates,
+    /// accurately accounting for letterboxing (aspect ratio), GPU pinch-to-zoom, and viewport pan.
+    func normalizedVideoPoint(for location: CGPoint, in view: UIView) -> (Float, Float) {
+        let viewW = max(Float(view.bounds.width), 1.0)
+        let viewH = max(Float(view.bounds.height), 1.0)
+        let viewAspect = viewW / viewH
+
+        frameLock.lock()
+        let vAspect = videoAspect
+        let zScale = _zoomScale
+        let pOffset = _panOffset
+        frameLock.unlock()
+
+        var baseScale = SIMD2<Float>(1.0, 1.0)
+        if vAspect > viewAspect {
+            baseScale.y = viewAspect / vAspect
+        } else {
+            baseScale.x = vAspect / viewAspect
+        }
+
+        let effectiveScale = baseScale * zScale
+        let ndcX = (Float(location.x) / viewW) * 2.0 - 1.0
+        let ndcY = 1.0 - (Float(location.y) / viewH) * 2.0
+
+        let videoNdcX = (ndcX - pOffset.x) / max(effectiveScale.x, 1e-4)
+        let videoNdcY = (ndcY - pOffset.y) / max(effectiveScale.y, 1e-4)
+
+        let nx = max(0.0, min(1.0, (videoNdcX + 1.0) * 0.5))
+        let ny = max(0.0, min(1.0, (1.0 - videoNdcY) * 0.5))
+        return (nx, ny)
+    }
+
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
         frameLock.lock()
         needsRender = true
@@ -429,6 +461,9 @@ struct MetalVideoView: UIViewRepresentable {
             client.attachRenderer(renderer)
         }
 
+        context.coordinator.touchMode = touchMode
+        context.coordinator.cursorSensitivity = cursorSensitivity
+        context.coordinator.edgeSwipeSpaceSwitch = edgeSwipeSpaceSwitch
         context.coordinator.installGestures(on: mtkView)
         DispatchQueue.main.async {
             mtkView.becomeFirstResponder()
@@ -677,6 +712,9 @@ struct MetalVideoView: UIViewRepresentable {
         }
 
         private func normalizedPoint(for location: CGPoint, in view: UIView) -> (Float, Float) {
+            if let renderer {
+                return renderer.normalizedVideoPoint(for: location, in: view)
+            }
             let w = max(view.bounds.width, 1)
             let h = max(view.bounds.height, 1)
             return (Float(location.x / w), Float(location.y / h))
@@ -770,6 +808,10 @@ struct MetalVideoView: UIViewRepresentable {
                 cancelScrollMomentum()
                 lastLongPressPoint = pt
                 isLongPressDrivingPan = true
+                if touchMode == .directTouch {
+                    let (nx, ny) = normalizedPoint(for: pt, in: view)
+                    client.sendBinaryInput(.mouseMoveAbsolute(nx: nx, ny: ny))
+                }
                 if !isDraggingButton {
                     isDraggingButton = true
                     hapticMedium.impactOccurred()

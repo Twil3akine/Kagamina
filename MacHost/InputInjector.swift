@@ -11,6 +11,8 @@ final class InputInjector: @unchecked Sendable {
     private var residualDy: Double = 0
     private var residualScrollX: Double = 0
     private var residualScrollY: Double = 0
+    private var lastInjectedPoint: CGPoint?
+    private var lastInjectedPointNs: UInt64 = 0
     private let lock = NSLock()
     private let eventSource = CGEventSource(stateID: .hidSystemState)
 
@@ -32,7 +34,14 @@ final class InputInjector: @unchecked Sendable {
     }
 
     private func currentCursorLocation() -> CGPoint {
-        CGEvent(source: nil)?.location ?? .zero
+        let now = DispatchTime.now().uptimeNanoseconds
+        lock.lock()
+        let recentPoint = (now &- lastInjectedPointNs < 120_000_000) ? lastInjectedPoint : nil
+        lock.unlock()
+        if let recentPoint {
+            return recentPoint
+        }
+        return CGEvent(source: nil)?.location ?? .zero
     }
 
     func handleBinary(_ packet: BinaryInputPacket) {
@@ -111,7 +120,8 @@ final class InputInjector: @unchecked Sendable {
         let bounds = displayBounds()
         let x = bounds.minX + max(0, min(1, nx)) * bounds.width
         let y = bounds.minY + max(0, min(1, ny)) * bounds.height
-        postMouseMove(to: CGPoint(x: x, y: y), deltaX: 0, deltaY: 0)
+        let pt = CGPoint(x: x, y: y)
+        postMouseMove(to: pt, deltaX: 0, deltaY: 0)
     }
 
     private func postSmoothScroll(
@@ -171,9 +181,12 @@ final class InputInjector: @unchecked Sendable {
     }
 
     private func postMouseMove(to point: CGPoint, deltaX: Int64, deltaY: Int64) {
+        let now = DispatchTime.now().uptimeNanoseconds
         lock.lock()
         let leftDrag = isLeftDragging
         let rightDrag = isRightDragging
+        lastInjectedPoint = point
+        lastInjectedPointNs = now
         lock.unlock()
 
         let type: CGEventType
