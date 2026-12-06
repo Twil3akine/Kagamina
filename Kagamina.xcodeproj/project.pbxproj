@@ -1,0 +1,576 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		05FEA3BFE51E7079024BD68D /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CE46173C4340309E2EF2BC8C /* CoreVideo.framework */; };
+		11512622660AB734D3A43307 /* VideoToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CD596383050BBD5920948D2B /* VideoToolbox.framework */; };
+		11BA46A632712FB73C4CC02B /* VirtualDisplayManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964CB1932F93499AFEA89BC7 /* VirtualDisplayManager.swift */; };
+		127C0C9ADADD3C0AF57E4F4E /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F48162BF7BB9D4171754E311 /* Network.framework */; };
+		15AB0A595CE679A17A343C35 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92C2D07B63B80FB725062E32 /* Assets.xcassets */; };
+		1B49A00C1FD457E060426F62 /* RemoteSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38DB4B629CAAA3E205D707E7 /* RemoteSessionView.swift */; };
+		1B52BAF7B4360A29A297D534 /* VideoShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = 29CBFE1084FD748C1783A328 /* VideoShaders.metal */; };
+		1F0E567D8DBE5129767ADB3D /* HostEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FE25C705AF4FA18E679287E /* HostEngine.swift */; };
+		240EA7EBC6A73273B49A0FD2 /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F48162BF7BB9D4171754E311 /* Network.framework */; };
+		2B46D5748888B09B344739FC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E8FF69C64F707066EC246C57 /* Assets.xcassets */; };
+		3183EB6CEAC19565051DD76E /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 783F1739973A9C2FE7D0EC2E /* Metal.framework */; };
+		32576D1DAEC4591BD564EAC8 /* ConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 873B49BA58DCD6470ECE9A98 /* ConnectView.swift */; };
+		5C27BD4563D2955A2E233CAD /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CE46173C4340309E2EF2BC8C /* CoreVideo.framework */; };
+		6083A9F83F8C4AB83596AB54 /* iOSClientApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAA46A44BE1D7254F653A4AB /* iOSClientApp.swift */; };
+		67C5C0A0C480A9CB0FF10544 /* KagaminaCore in Frameworks */ = {isa = PBXBuildFile; productRef = B55435739FDACEAA847B2969 /* KagaminaCore */; };
+		6C5E8C764D7D0FFC1CAEE808 /* KagaminaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2D65E92540B26B51BAE57641 /* KagaminaCore */; };
+		76C3368DAAF1A0CFB69FDF6E /* VideoEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F46A595C3C21838F096DC1EF /* VideoEncoder.swift */; };
+		7FD5FE40F7E27E40566B79B2 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B05070AFE5EC202D96FB0FB0 /* AVFoundation.framework */; };
+		801E9DEFD0216E4928BCA40F /* ScreenCaptureKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0B383C1DEA48E2EE73D73986 /* ScreenCaptureKit.framework */; };
+		827339CE10A35638A6AA9AB5 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B05070AFE5EC202D96FB0FB0 /* AVFoundation.framework */; };
+		8548701DF486E72E3564713F /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C88875ABDC6B87012CD6141C /* CoreMedia.framework */; };
+		94577287BE9EAE005C5DE689 /* VideoToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CD596383050BBD5920948D2B /* VideoToolbox.framework */; };
+		9D9122FDD6B7739748803D36 /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C88875ABDC6B87012CD6141C /* CoreMedia.framework */; };
+		A25AA5A3AAB366B4207616A3 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CA2C448A1479E8D9729C8CAC /* MetalKit.framework */; };
+		A956E4F293C5E1D6A6949549 /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EDAD98C5DFA4696C3981212 /* AudioPlayer.swift */; };
+		B2E253F3E0AC310A9FEB37CE /* ScreenCaptureEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8893F4110FBD21666FB6A516 /* ScreenCaptureEngine.swift */; };
+		BA32FE46C22A20031D094DE2 /* RemoteClientEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A153726103EEF6A77E75845 /* RemoteClientEngine.swift */; };
+		C28D76970E9B42BFB6591CA1 /* InputInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBD5D38ABE253F9F640388D9 /* InputInjector.swift */; };
+		CDB1A91FC32E5F1FB8D31E19 /* VideoDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04756DEF8C6A5E5C796542EC /* VideoDecoder.swift */; };
+		EE81BA44D5D44B918BF9471F /* MacHostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50B67B423B41A83393EAB1E /* MacHostApp.swift */; };
+		F4AA6423615002E91594C638 /* MetalVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F66C70160311D7D3B9EF2B1A /* MetalVideoView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		04756DEF8C6A5E5C796542EC /* VideoDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoDecoder.swift; sourceTree = "<group>"; };
+		04A47F32AEB08F36CFC6AD0C /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		0A153726103EEF6A77E75845 /* RemoteClientEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteClientEngine.swift; sourceTree = "<group>"; };
+		0B383C1DEA48E2EE73D73986 /* ScreenCaptureKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ScreenCaptureKit.framework; path = System/Library/Frameworks/ScreenCaptureKit.framework; sourceTree = SDKROOT; };
+		29CBFE1084FD748C1783A328 /* VideoShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = VideoShaders.metal; sourceTree = "<group>"; };
+		38DB4B629CAAA3E205D707E7 /* RemoteSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteSessionView.swift; sourceTree = "<group>"; };
+		4FE25C705AF4FA18E679287E /* HostEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostEngine.swift; sourceTree = "<group>"; };
+		783F1739973A9C2FE7D0EC2E /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
+		7EDAD98C5DFA4696C3981212 /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
+		80B9DDCB2A7004DAB2997FB1 /* KagaminaiOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KagaminaiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		873B49BA58DCD6470ECE9A98 /* ConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectView.swift; sourceTree = "<group>"; };
+		8893F4110FBD21666FB6A516 /* ScreenCaptureEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureEngine.swift; sourceTree = "<group>"; };
+		92C2D07B63B80FB725062E32 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		964CB1932F93499AFEA89BC7 /* VirtualDisplayManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualDisplayManager.swift; sourceTree = "<group>"; };
+		B05070AFE5EC202D96FB0FB0 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		C88875ABDC6B87012CD6141C /* CoreMedia.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
+		C8EFC1B50BDB063C02B99D92 /* Shared */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Shared; path = Shared; sourceTree = SOURCE_ROOT; };
+		CA2C448A1479E8D9729C8CAC /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
+		CAA46A44BE1D7254F653A4AB /* iOSClientApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSClientApp.swift; sourceTree = "<group>"; };
+		CD596383050BBD5920948D2B /* VideoToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = VideoToolbox.framework; path = System/Library/Frameworks/VideoToolbox.framework; sourceTree = SDKROOT; };
+		CE46173C4340309E2EF2BC8C /* CoreVideo.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreVideo.framework; path = System/Library/Frameworks/CoreVideo.framework; sourceTree = SDKROOT; };
+		E8FF69C64F707066EC246C57 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		EC9A8F7553F7A9ABEA386AE8 /* KagaminaHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KagaminaHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F46A595C3C21838F096DC1EF /* VideoEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoEncoder.swift; sourceTree = "<group>"; };
+		F48162BF7BB9D4171754E311 /* Network.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Network.framework; path = System/Library/Frameworks/Network.framework; sourceTree = SDKROOT; };
+		F50B67B423B41A83393EAB1E /* MacHostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacHostApp.swift; sourceTree = "<group>"; };
+		F66C70160311D7D3B9EF2B1A /* MetalVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalVideoView.swift; sourceTree = "<group>"; };
+		FBD5D38ABE253F9F640388D9 /* InputInjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputInjector.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		10290C421992109D57D493EC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6C5E8C764D7D0FFC1CAEE808 /* KagaminaCore in Frameworks */,
+				801E9DEFD0216E4928BCA40F /* ScreenCaptureKit.framework in Frameworks */,
+				11512622660AB734D3A43307 /* VideoToolbox.framework in Frameworks */,
+				240EA7EBC6A73273B49A0FD2 /* Network.framework in Frameworks */,
+				8548701DF486E72E3564713F /* CoreMedia.framework in Frameworks */,
+				05FEA3BFE51E7079024BD68D /* CoreVideo.framework in Frameworks */,
+				827339CE10A35638A6AA9AB5 /* AVFoundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EF9CD3E0022CD005B856A29C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				67C5C0A0C480A9CB0FF10544 /* KagaminaCore in Frameworks */,
+				94577287BE9EAE005C5DE689 /* VideoToolbox.framework in Frameworks */,
+				3183EB6CEAC19565051DD76E /* Metal.framework in Frameworks */,
+				A25AA5A3AAB366B4207616A3 /* MetalKit.framework in Frameworks */,
+				127C0C9ADADD3C0AF57E4F4E /* Network.framework in Frameworks */,
+				9D9122FDD6B7739748803D36 /* CoreMedia.framework in Frameworks */,
+				5C27BD4563D2955A2E233CAD /* CoreVideo.framework in Frameworks */,
+				7FD5FE40F7E27E40566B79B2 /* AVFoundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0A8E737F58B3DAD256E04003 /* mac-remote */ = {
+			isa = PBXGroup;
+			children = (
+				04A47F32AEB08F36CFC6AD0C /* Config.xcconfig */,
+			);
+			name = "mac-remote";
+			path = .;
+			sourceTree = "<group>";
+		};
+		2DB3411B951647C09677C65F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				EC9A8F7553F7A9ABEA386AE8 /* KagaminaHost.app */,
+				80B9DDCB2A7004DAB2997FB1 /* KagaminaiOS.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		45CFE997C9EA641ABE783EDD /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				C8EFC1B50BDB063C02B99D92 /* Shared */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		B31E0E53A67C980E5D7B8EAF /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				B05070AFE5EC202D96FB0FB0 /* AVFoundation.framework */,
+				C88875ABDC6B87012CD6141C /* CoreMedia.framework */,
+				CE46173C4340309E2EF2BC8C /* CoreVideo.framework */,
+				783F1739973A9C2FE7D0EC2E /* Metal.framework */,
+				CA2C448A1479E8D9729C8CAC /* MetalKit.framework */,
+				F48162BF7BB9D4171754E311 /* Network.framework */,
+				0B383C1DEA48E2EE73D73986 /* ScreenCaptureKit.framework */,
+				CD596383050BBD5920948D2B /* VideoToolbox.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		B5CEA564AD54B58EC1EF92B3 /* iOSClient */ = {
+			isa = PBXGroup;
+			children = (
+				92C2D07B63B80FB725062E32 /* Assets.xcassets */,
+				7EDAD98C5DFA4696C3981212 /* AudioPlayer.swift */,
+				873B49BA58DCD6470ECE9A98 /* ConnectView.swift */,
+				CAA46A44BE1D7254F653A4AB /* iOSClientApp.swift */,
+				F66C70160311D7D3B9EF2B1A /* MetalVideoView.swift */,
+				0A153726103EEF6A77E75845 /* RemoteClientEngine.swift */,
+				38DB4B629CAAA3E205D707E7 /* RemoteSessionView.swift */,
+				04756DEF8C6A5E5C796542EC /* VideoDecoder.swift */,
+				29CBFE1084FD748C1783A328 /* VideoShaders.metal */,
+			);
+			path = iOSClient;
+			sourceTree = "<group>";
+		};
+		C59A7C0AE885EF1D85CB9ADE = {
+			isa = PBXGroup;
+			children = (
+				B5CEA564AD54B58EC1EF92B3 /* iOSClient */,
+				0A8E737F58B3DAD256E04003 /* mac-remote */,
+				F5A4045E989A57CB5C4C507D /* MacHost */,
+				45CFE997C9EA641ABE783EDD /* Packages */,
+				B31E0E53A67C980E5D7B8EAF /* Frameworks */,
+				2DB3411B951647C09677C65F /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F5A4045E989A57CB5C4C507D /* MacHost */ = {
+			isa = PBXGroup;
+			children = (
+				E8FF69C64F707066EC246C57 /* Assets.xcassets */,
+				4FE25C705AF4FA18E679287E /* HostEngine.swift */,
+				FBD5D38ABE253F9F640388D9 /* InputInjector.swift */,
+				F50B67B423B41A83393EAB1E /* MacHostApp.swift */,
+				8893F4110FBD21666FB6A516 /* ScreenCaptureEngine.swift */,
+				F46A595C3C21838F096DC1EF /* VideoEncoder.swift */,
+				964CB1932F93499AFEA89BC7 /* VirtualDisplayManager.swift */,
+			);
+			path = MacHost;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4EA1EBED0C9DF7AEBBBA386E /* KagaminaHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D4D752FAFB289E82CA7CDF34 /* Build configuration list for PBXNativeTarget "KagaminaHost" */;
+			buildPhases = (
+				CF90B06B55E6296292316CE5 /* Sources */,
+				7A9A88572E3482B27E037113 /* Resources */,
+				10290C421992109D57D493EC /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KagaminaHost;
+			packageProductDependencies = (
+				2D65E92540B26B51BAE57641 /* KagaminaCore */,
+			);
+			productName = KagaminaHost;
+			productReference = EC9A8F7553F7A9ABEA386AE8 /* KagaminaHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AEDCB77CDEBDF259C885C5FF /* KagaminaiOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 53D46F4938AB7FB4E33EAE8C /* Build configuration list for PBXNativeTarget "KagaminaiOS" */;
+			buildPhases = (
+				FC84B6C4EB8BB75F69C7893D /* Sources */,
+				88781159C8AA16EB8A59758A /* Resources */,
+				EF9CD3E0022CD005B856A29C /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KagaminaiOS;
+			packageProductDependencies = (
+				B55435739FDACEAA847B2969 /* KagaminaCore */,
+			);
+			productName = KagaminaiOS;
+			productReference = 80B9DDCB2A7004DAB2997FB1 /* KagaminaiOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		C7BABAE1A31F3AC3761C5436 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					4EA1EBED0C9DF7AEBBBA386E = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					AEDCB77CDEBDF259C885C5FF = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 5FC50B1867C8C086188AC6C7 /* Build configuration list for PBXProject "Kagamina" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = C59A7C0AE885EF1D85CB9ADE;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				E350F79A85ED79856F612944 /* XCLocalSwiftPackageReference "Shared" */,
+			);
+			preferredProjectObjectVersion = 77;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4EA1EBED0C9DF7AEBBBA386E /* KagaminaHost */,
+				AEDCB77CDEBDF259C885C5FF /* KagaminaiOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7A9A88572E3482B27E037113 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2B46D5748888B09B344739FC /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		88781159C8AA16EB8A59758A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				15AB0A595CE679A17A343C35 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CF90B06B55E6296292316CE5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1F0E567D8DBE5129767ADB3D /* HostEngine.swift in Sources */,
+				C28D76970E9B42BFB6591CA1 /* InputInjector.swift in Sources */,
+				EE81BA44D5D44B918BF9471F /* MacHostApp.swift in Sources */,
+				B2E253F3E0AC310A9FEB37CE /* ScreenCaptureEngine.swift in Sources */,
+				76C3368DAAF1A0CFB69FDF6E /* VideoEncoder.swift in Sources */,
+				11BA46A632712FB73C4CC02B /* VirtualDisplayManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC84B6C4EB8BB75F69C7893D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A956E4F293C5E1D6A6949549 /* AudioPlayer.swift in Sources */,
+				32576D1DAEC4591BD564EAC8 /* ConnectView.swift in Sources */,
+				F4AA6423615002E91594C638 /* MetalVideoView.swift in Sources */,
+				BA32FE46C22A20031D094DE2 /* RemoteClientEngine.swift in Sources */,
+				1B49A00C1FD457E060426F62 /* RemoteSessionView.swift in Sources */,
+				CDB1A91FC32E5F1FB8D31E19 /* VideoDecoder.swift in Sources */,
+				1B52BAF7B4360A29A297D534 /* VideoShaders.metal in Sources */,
+				6083A9F83F8C4AB83596AB54 /* iOSClientApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		02CD9680F28DCD058337D832 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 04A47F32AEB08F36CFC6AD0C /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		569B77FB00E0D03CF4666731 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = iOSClient/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KAGAMINA_IOS_BUNDLE_ID)";
+				PRODUCT_NAME = Kagamina;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		69427F04BCAC083C69A466D4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = iOSClient/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KAGAMINA_IOS_BUNDLE_ID)";
+				PRODUCT_NAME = Kagamina;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		ACD499033176933DD780DB94 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				INFOPLIST_FILE = MacHost/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KAGAMINA_HOST_BUNDLE_ID)";
+				PRODUCT_NAME = KagaminaHost;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		D5013B6EB41C2E755C27896D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				INFOPLIST_FILE = MacHost/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KAGAMINA_HOST_BUNDLE_ID)";
+				PRODUCT_NAME = KagaminaHost;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		FBA2B0D26120A33F2263DF34 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 04A47F32AEB08F36CFC6AD0C /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		53D46F4938AB7FB4E33EAE8C /* Build configuration list for PBXNativeTarget "KagaminaiOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				69427F04BCAC083C69A466D4 /* Debug */,
+				569B77FB00E0D03CF4666731 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5FC50B1867C8C086188AC6C7 /* Build configuration list for PBXProject "Kagamina" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				02CD9680F28DCD058337D832 /* Debug */,
+				FBA2B0D26120A33F2263DF34 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D4D752FAFB289E82CA7CDF34 /* Build configuration list for PBXNativeTarget "KagaminaHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D5013B6EB41C2E755C27896D /* Debug */,
+				ACD499033176933DD780DB94 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		E350F79A85ED79856F612944 /* XCLocalSwiftPackageReference "Shared" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Shared;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		2D65E92540B26B51BAE57641 /* KagaminaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KagaminaCore;
+		};
+		B55435739FDACEAA847B2969 /* KagaminaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KagaminaCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = C7BABAE1A31F3AC3761C5436 /* Project object */;
+}

@@ -1,0 +1,29 @@
+# Personal signing & local config
+Local.xcconfig
+
+# Build outputs
+build/
+DerivedData/
+Shared/.build/
+Shared/.swiftpm/
+
+# Xcode user state
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xccheckout
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+xcuserdata/
+
+# macOS
+.DS_Store
+*.swp
+*~

@@ -1,0 +1,74 @@
+name: Kagamina
+options:
+  bundleIdPrefix: org.kagamina
+  deploymentTarget:
+    macOS: "14.0"
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+
+packages:
+  KagaminaCore:
+    path: Shared
+
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  KagaminaHost:
+    type: application
+    platform: macOS
+    scheme: {}
+    sources:
+      - path: MacHost
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        INFOPLIST_FILE: MacHost/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: $(KAGAMINA_HOST_BUNDLE_ID)
+        PRODUCT_NAME: KagaminaHost
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_STYLE: Automatic
+    dependencies:
+      - package: KagaminaCore
+      - sdk: ScreenCaptureKit.framework
+      - sdk: VideoToolbox.framework
+      - sdk: Network.framework
+      - sdk: CoreMedia.framework
+      - sdk: CoreVideo.framework
+      - sdk: AVFoundation.framework
+
+  KagaminaiOS:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - path: iOSClient
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        INFOPLIST_FILE: iOSClient/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: $(KAGAMINA_IOS_BUNDLE_ID)
+        PRODUCT_NAME: Kagamina
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_STYLE: Automatic
+    dependencies:
+      - package: KagaminaCore
+      - sdk: VideoToolbox.framework
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: Network.framework
+      - sdk: CoreMedia.framework
+      - sdk: CoreVideo.framework
+      - sdk: AVFoundation.framework

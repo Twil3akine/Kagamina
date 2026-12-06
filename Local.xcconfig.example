@@ -1,0 +1,6 @@
+// Copy this file to Local.xcconfig (git-ignored) and fill in your Apple Developer Team ID
+// and unique Bundle Identifiers for signing on your own devices.
+
+DEVELOPMENT_TEAM = YOUR_TEAM_ID_HERE
+KAGAMINA_HOST_BUNDLE_ID = com.example.kagamina.host
+KAGAMINA_IOS_BUNDLE_ID = com.example.kagamina.ios
