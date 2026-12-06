@@ -62,6 +62,7 @@ public final class FramedConnection: @unchecked Sendable {
 
         let params = NWParameters(tls: tlsOptions, tcp: tcp)
         params.serviceClass = .interactiveVideo
+        params.includePeerToPeer = true
         return params
     }
 

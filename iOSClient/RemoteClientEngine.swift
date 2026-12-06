@@ -138,6 +138,7 @@ final class RemoteClientEngine {
     private var lastConnectedHostName: String?
     private var lastConnectedBonjourHost: DiscoveredHost?
     private var reconnectTask: Task<Void, Never>?
+    private var connectTimeoutTask: Task<Void, Never>?
 
     private static let savedProfilesKey = "Kagamina.SavedProfiles"
 
@@ -310,6 +311,15 @@ final class RemoteClientEngine {
         }
         let framed = FramedConnection(connection: nwConn, queueLabel: "org.kagamina.ios.conn")
         self.connection = framed
+
+        connectTimeoutTask?.cancel()
+        connectTimeoutTask = Task { @MainActor [weak self, weak framed] in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            guard let self, let framed, self.connection === framed, !Task.isCancelled else { return }
+            if self.state == .connecting || self.state == .authenticating {
+                self.handleUnexpectedDrop(errorText: "接続がタイムアウトしました。ローカルネットワーク権限・パスコードを確認するか、Tailscale IP を直接入力して接続してください。")
+            }
+        }
 
         framed.onStateChange = { [weak self] nwState in
             Task { @MainActor in
@@ -494,6 +504,8 @@ final class RemoteClientEngine {
     }
 
     private func cleanup() {
+        connectTimeoutTask?.cancel()
+        connectTimeoutTask = nil
         pingTimer?.invalidate()
         pingTimer = nil
         connection?.cancel()
@@ -515,6 +527,8 @@ final class RemoteClientEngine {
         case .authResult:
             guard let res = try? JSONDecoder().decode(AuthResultMessage.self, from: frame.payload) else { return }
             if res.accepted {
+                connectTimeoutTask?.cancel()
+                connectTimeoutTask = nil
                 cancelReconnectLoop()
                 shouldAutoReconnect = true
                 lastConnectedHostName = res.hostName

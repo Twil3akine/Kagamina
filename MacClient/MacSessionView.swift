@@ -8,9 +8,14 @@ struct MacSessionView: View {
 
     @AppStorage("Kagamina.Sharpness") private var sharpness: Double = 0.45
     @AppStorage("Kagamina.ShowHUD") private var showHUD: Bool = true
+    @AppStorage("Kagamina.SendEnterWithText") private var sendEnterWithText: Bool = false
     @State private var showControls: Bool = false
     @State private var showSettingsPopover: Bool = false
+    @State private var showJapaneseComposer: Bool = false
+    @State private var composeText: String = ""
     @State private var resetZoomTrigger: Int = 0
+    @State private var inputInterceptor = MacSystemInputInterceptor()
+    @FocusState private var composerFocused: Bool
 
     var body: some View {
         ZStack {
@@ -19,7 +24,14 @@ struct MacSessionView: View {
             MacMetalVideoView(
                 client: client,
                 sharpness: sharpness,
-                resetZoomTrigger: resetZoomTrigger
+                resetZoomTrigger: resetZoomTrigger,
+                onInteraction: {
+                    if showControls {
+                        withAnimation(.spring(duration: 0.2)) {
+                            showControls = false
+                        }
+                    }
+                }
             )
             .ignoresSafeArea()
 
@@ -82,9 +94,20 @@ struct MacSessionView: View {
                 .padding(.top, 10)
 
                 Spacer()
+
+                if showJapaneseComposer {
+                    japaneseInputBar
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
         }
         .navigationTitle("Kagamina — \(hostName)")
+        .onAppear {
+            inputInterceptor.start(client: client)
+        }
+        .onDisappear {
+            inputInterceptor.stop()
+        }
     }
 
     private var telemetryPill: some View {
@@ -111,6 +134,15 @@ struct MacSessionView: View {
     private var quickActionDrawer: some View {
         ScrollView(.vertical, showsIndicators: true) {
             VStack(spacing: 6) {
+                drawerButton("日本語入力バー", icon: "character.textbox.ja", tint: .blue) {
+                    showControls = false
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        showJapaneseComposer = true
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                        composerFocused = true
+                    }
+                }
                 drawerButton("◀︎ Space", icon: nil) { client.sendInput(.systemAction(.spaceLeft)) }
                 drawerButton("Space ▶︎", icon: nil) { client.sendInput(.systemAction(.spaceRight)) }
                 drawerButton("Mission Control", icon: "rectangle.3.group") { client.sendInput(.systemAction(.missionControl)) }
@@ -125,9 +157,63 @@ struct MacSessionView: View {
             }
             .padding(8)
         }
-        .frame(width: 156)
-        .frame(maxHeight: 340)
+        .frame(width: 164)
+        .frame(maxHeight: 360)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private var japaneseInputBar: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                TextField("日本語を入力して Return で送信...", text: $composeText)
+                    .textFieldStyle(.roundedBorder)
+                    .focused($composerFocused)
+                    .onSubmit {
+                        commitComposedText()
+                    }
+
+                Button("送信") {
+                    commitComposedText()
+                }
+                .buttonStyle(.borderedProminent)
+
+                Button {
+                    withAnimation(.easeIn(duration: 0.15)) {
+                        showJapaneseComposer = false
+                    }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+
+            HStack {
+                Toggle("送信後に Return を押す", isOn: $sendEnterWithText)
+                    .font(.caption)
+                Spacer()
+                Button("↵ Return") { client.sendInput(.systemAction(.enter)) }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: 540)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 14)
+    }
+
+    private func commitComposedText() {
+        let text = composeText
+        guard !text.isEmpty else {
+            if sendEnterWithText {
+                client.sendInput(.systemAction(.enter))
+            }
+            return
+        }
+        client.sendInput(.commitText(text: text, pressEnterAfter: sendEnterWithText))
+        composeText = ""
     }
 
     private func drawerButton(_ title: String, icon: String?, tint: Color = .clear, action: @escaping () -> Void) -> some View {
@@ -158,6 +244,24 @@ struct MacSessionView: View {
     private var settingsPopover: some View {
         VStack(alignment: .leading, spacing: 12) {
             Toggle("ステータス HUD を表示", isOn: $showHUD)
+            Toggle("フルスクリーン時に Space/⌘Tab をホストへ転送", isOn: $inputInterceptor.captureSystemShortcutsInFullScreen)
+            Toggle("ウィンドウ選択中も常にシステム操作を転送", isOn: $inputInterceptor.captureSystemShortcutsAlwaysWhenFocused)
+
+            if !inputInterceptor.hasAccessibilityPermission {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text("Space切替の横取り防止にはアクセシビリティ権限が必要です")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("許可") {
+                        inputInterceptor.requestAccessibilityPermission()
+                        inputInterceptor.openAccessibilitySettings()
+                    }
+                    .controlSize(.small)
+                }
+            }
 
             Divider()
 
@@ -199,6 +303,6 @@ struct MacSessionView: View {
             }
         }
         .padding(16)
-        .frame(width: 320)
+        .frame(width: 360)
     }
 }

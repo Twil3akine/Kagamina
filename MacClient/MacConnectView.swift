@@ -5,9 +5,10 @@ struct MacConnectView: View {
     @Bindable var client: RemoteClientEngine
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    header
 
                 if !client.discoveredHosts.isEmpty {
                     groupBoxSection("近くの Mac (Bonjour 自動検出)") {
@@ -119,7 +120,11 @@ struct MacConnectView: View {
                 }
 
                 Button {
-                    client.connect()
+                    if isConnecting {
+                        client.disconnect()
+                    } else {
+                        client.connect()
+                    }
                 } label: {
                     HStack {
                         Spacer()
@@ -127,7 +132,7 @@ struct MacConnectView: View {
                             ProgressView()
                                 .controlSize(.small)
                                 .padding(.trailing, 6)
-                            Text(client.state == .connecting ? "接続中..." : "認証中...")
+                            Text(client.state == .connecting ? "接続中...（クリックでキャンセル）" : "認証中...（クリックでキャンセル）")
                         } else {
                             Image(systemName: "bolt.horizontal.fill")
                             Text("Mac に接続")
@@ -138,13 +143,14 @@ struct MacConnectView: View {
                     .padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(isConnecting ? .secondary : .accentColor)
                 .controlSize(.large)
-                .disabled(isConnecting)
                 .keyboardShortcut(.return, modifiers: .command)
             }
             .padding(24)
             .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
+            }
         }
         .onAppear {
             client.startBrowsing()

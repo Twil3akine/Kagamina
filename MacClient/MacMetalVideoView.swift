@@ -287,15 +287,26 @@ final class MacMetalVideoRenderer: NSObject, MTKViewDelegate, VideoFrameSink, @u
 final class InteractiveMacMTKView: MTKView {
     weak var client: RemoteClientEngine?
     weak var videoRenderer: MacMetalVideoRenderer?
+    var onInteraction: (() -> Void)?
 
     private var trackingArea: NSTrackingArea?
     private var lastModifierFlags: NSEvent.ModifierFlags = []
+    private var markedTextStorage = NSMutableAttributedString()
+    private var selectedTextRange = NSRange(location: 0, length: 0)
+    private var markedTextRangeStorage = NSRange(location: NSNotFound, length: 0)
+    private var handledByTextInput = false
+
+    // Multi-finger trackpad gesture tracking for remote Space switching / Mission Control
+    private var touchStartPositions: [ObjectIdentifier: NSPoint] = [:]
+    private var multiFingerGestureFired = false
 
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
+        allowedTouchTypes = [.indirect]
+        wantsRestingTouches = false
         if let existing = trackingArea {
             removeTrackingArea(existing)
         }
@@ -330,6 +341,7 @@ final class InteractiveMacMTKView: MTKView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        onInteraction?()
         window?.makeFirstResponder(self)
         sendAbsoluteMove(for: event)
         client?.sendBinaryInput(.mouseButton(.left, isDown: true))
@@ -345,6 +357,7 @@ final class InteractiveMacMTKView: MTKView {
     }
 
     override func rightMouseDown(with event: NSEvent) {
+        onInteraction?()
         window?.makeFirstResponder(self)
         sendAbsoluteMove(for: event)
         client?.sendBinaryInput(.mouseButton(.right, isDown: true))
@@ -360,6 +373,7 @@ final class InteractiveMacMTKView: MTKView {
     }
 
     override func otherMouseDown(with event: NSEvent) {
+        onInteraction?()
         window?.makeFirstResponder(self)
         sendAbsoluteMove(for: event)
         client?.sendBinaryInput(.mouseButton(.middle, isDown: true))
@@ -411,14 +425,110 @@ final class InteractiveMacMTKView: MTKView {
         videoRenderer.setViewport(zoom: nextZoom, pan: clampedPan)
     }
 
+    // MARK: - Multi-finger Trackpad Swipe (3+ fingers -> Remote Space / Mission Control)
+
+    override func touchesBegan(with event: NSEvent) {
+        let touches = event.touches(matching: .touching, in: self)
+        if touches.count >= 3 {
+            touchStartPositions.removeAll()
+            for t in touches {
+                touchStartPositions[ObjectIdentifier(t.identity as AnyObject)] = t.normalizedPosition
+            }
+            multiFingerGestureFired = false
+        }
+    }
+
+    override func touchesMoved(with event: NSEvent) {
+        guard !multiFingerGestureFired, !touchStartPositions.isEmpty else { return }
+        let touches = event.touches(matching: .touching, in: self)
+        guard touches.count >= 3 else { return }
+
+        var sumDx: CGFloat = 0
+        var sumDy: CGFloat = 0
+        var matched = 0
+        for t in touches {
+            if let start = touchStartPositions[ObjectIdentifier(t.identity as AnyObject)] {
+                sumDx += t.normalizedPosition.x - start.x
+                sumDy += t.normalizedPosition.y - start.y
+                matched += 1
+            }
+        }
+        guard matched >= 3 else { return }
+        let avgDx = sumDx / CGFloat(matched)
+        let avgDy = sumDy / CGFloat(matched)
+
+        let threshold: CGFloat = 0.14
+        if abs(avgDx) > threshold && abs(avgDx) > abs(avgDy) * 1.4 {
+            multiFingerGestureFired = true
+            if avgDx < 0 {
+                client?.sendInput(.systemAction(.spaceRight))
+            } else {
+                client?.sendInput(.systemAction(.spaceLeft))
+            }
+        } else if avgDy > threshold && abs(avgDy) > abs(avgDx) * 1.4 {
+            multiFingerGestureFired = true
+            client?.sendInput(.systemAction(.missionControl))
+        }
+    }
+
+    override func touchesEnded(with event: NSEvent) {
+        let remaining = event.touches(matching: .touching, in: self)
+        if remaining.isEmpty {
+            touchStartPositions.removeAll()
+            multiFingerGestureFired = false
+        }
+    }
+
+    override func touchesCancelled(with event: NSEvent) {
+        touchStartPositions.removeAll()
+        multiFingerGestureFired = false
+    }
+
+    // MARK: - Keyboard & IME (NSTextInputClient)
+
+    private static let directForwardKeyCodes: Set<UInt16> = [
+        36,  // Return
+        48,  // Tab
+        51,  // Delete (Backspace)
+        53,  // Escape
+        76,  // Keypad Enter
+        96, 97, 98, 99, 100, 101, 103, 109, 111, 118, 120, 122, // F1-F12
+        115, // Home
+        116, // PageUp
+        117, // Forward Delete
+        119, // End
+        121, // PageDown
+        123, 124, 125, 126 // Arrow keys
+    ]
+
     override func keyDown(with event: NSEvent) {
-        let mask = Self.modifierMask(from: event.modifierFlags)
-        client?.sendInput(.keyPress(keyCode: event.keyCode, modifiers: mask, isDown: true))
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let hasShortcutMod = flags.contains(.command) || flags.contains(.control)
+        let isMarkedActive = markedTextRangeStorage.location != NSNotFound
+
+        if hasShortcutMod || (!isMarkedActive && Self.directForwardKeyCodes.contains(event.keyCode)) {
+            let mask = Self.modifierMask(from: event.modifierFlags)
+            client?.sendInput(.keyPress(keyCode: event.keyCode, modifiers: mask, isDown: true))
+            return
+        }
+
+        handledByTextInput = false
+        interpretKeyEvents([event])
+
+        if !handledByTextInput && markedTextRangeStorage.location == NSNotFound {
+            let mask = Self.modifierMask(from: event.modifierFlags)
+            client?.sendInput(.keyPress(keyCode: event.keyCode, modifiers: mask, isDown: true))
+        }
     }
 
     override func keyUp(with event: NSEvent) {
+        if markedTextRangeStorage.location != NSNotFound { return }
         let mask = Self.modifierMask(from: event.modifierFlags)
         client?.sendInput(.keyPress(keyCode: event.keyCode, modifiers: mask, isDown: false))
+    }
+
+    override func doCommand(by selector: Selector) {
+        handledByTextInput = false
     }
 
     override func flagsChanged(with event: NSEvent) {
@@ -453,10 +563,83 @@ final class InteractiveMacMTKView: MTKView {
     }
 }
 
+extension InteractiveMacMTKView: @preconcurrency NSTextInputClient {
+    func insertText(_ string: Any, replacementRange: NSRange) {
+        handledByTextInput = true
+        markedTextStorage = NSMutableAttributedString()
+        markedTextRangeStorage = NSRange(location: NSNotFound, length: 0)
+        selectedTextRange = NSRange(location: 0, length: 0)
+
+        let text: String
+        if let attr = string as? NSAttributedString {
+            text = attr.string
+        } else if let str = string as? String {
+            text = str
+        } else {
+            return
+        }
+
+        if !text.isEmpty {
+            client?.sendInput(.commitText(text: text, pressEnterAfter: false))
+        }
+    }
+
+    func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+        handledByTextInput = true
+        if let attr = string as? NSAttributedString {
+            markedTextStorage = NSMutableAttributedString(attributedString: attr)
+        } else if let str = string as? String {
+            markedTextStorage = NSMutableAttributedString(string: str)
+        }
+        markedTextRangeStorage = markedTextStorage.length > 0
+            ? NSRange(location: 0, length: markedTextStorage.length)
+            : NSRange(location: NSNotFound, length: 0)
+        selectedTextRange = selectedRange
+    }
+
+    func unmarkText() {
+        markedTextStorage = NSMutableAttributedString()
+        markedTextRangeStorage = NSRange(location: NSNotFound, length: 0)
+        selectedTextRange = NSRange(location: 0, length: 0)
+    }
+
+    func selectedRange() -> NSRange {
+        selectedTextRange
+    }
+
+    func markedRange() -> NSRange {
+        markedTextRangeStorage
+    }
+
+    func hasMarkedText() -> Bool {
+        markedTextRangeStorage.location != NSNotFound && markedTextStorage.length > 0
+    }
+
+    func attributedSubstring(forProposedRange range: NSRange, actualRange: NSRangePointer?) -> NSAttributedString? {
+        nil
+    }
+
+    func validAttributesForMarkedText() -> [NSAttributedString.Key] {
+        []
+    }
+
+    func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
+        guard let win = window else { return .zero }
+        let localRect = NSRect(x: 24, y: 24, width: 1, height: 18)
+        let winRect = convert(localRect, to: nil)
+        return win.convertToScreen(winRect)
+    }
+
+    func characterIndex(for point: NSPoint) -> Int {
+        0
+    }
+}
+
 struct MacMetalVideoView: NSViewRepresentable {
     let client: RemoteClientEngine
     let sharpness: Double
     let resetZoomTrigger: Int
+    var onInteraction: (() -> Void)? = nil
 
     final class Coordinator {
         var renderer: MacMetalVideoRenderer?
@@ -470,6 +653,7 @@ struct MacMetalVideoView: NSViewRepresentable {
     func makeNSView(context: Context) -> InteractiveMacMTKView {
         let mtkView = InteractiveMacMTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
         mtkView.client = client
+        mtkView.onInteraction = onInteraction
         if let renderer = MacMetalVideoRenderer(mtkView: mtkView) {
             renderer.sharpness = Float(sharpness)
             mtkView.delegate = renderer
@@ -481,6 +665,7 @@ struct MacMetalVideoView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: InteractiveMacMTKView, context: Context) {
+        nsView.onInteraction = onInteraction
         context.coordinator.renderer?.sharpness = Float(sharpness)
         if context.coordinator.lastResetTrigger != resetZoomTrigger {
             context.coordinator.lastResetTrigger = resetZoomTrigger

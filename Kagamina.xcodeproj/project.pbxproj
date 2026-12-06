@@ -43,6 +43,7 @@
 		C10000050000000000000002 /* MacConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000040000000000000002 /* MacConnectView.swift */; };
 		C10000050000000000000003 /* MacSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000040000000000000003 /* MacSessionView.swift */; };
 		C10000050000000000000004 /* MacMetalVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000040000000000000004 /* MacMetalVideoView.swift */; };
+		C10000050000000000000009 /* MacSystemInputInterceptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000040000000000000005 /* MacSystemInputInterceptor.swift */; };
 		C10000050000000000000005 /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EDAD98C5DFA4696C3981212 /* AudioPlayer.swift */; };
 		C10000050000000000000006 /* RemoteClientEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A153726103EEF6A77E75845 /* RemoteClientEngine.swift */; };
 		C10000050000000000000007 /* VideoDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04756DEF8C6A5E5C796542EC /* VideoDecoder.swift */; };
@@ -93,6 +94,7 @@
 		C10000040000000000000002 /* MacConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacConnectView.swift; sourceTree = "<group>"; };
 		C10000040000000000000003 /* MacSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSessionView.swift; sourceTree = "<group>"; };
 		C10000040000000000000004 /* MacMetalVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacMetalVideoView.swift; sourceTree = "<group>"; };
+		C10000040000000000000005 /* MacSystemInputInterceptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSystemInputInterceptor.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -222,6 +224,7 @@
 				C10000040000000000000002 /* MacConnectView.swift */,
 				C10000040000000000000003 /* MacSessionView.swift */,
 				C10000040000000000000004 /* MacMetalVideoView.swift */,
+				C10000040000000000000005 /* MacSystemInputInterceptor.swift */,
 			);
 			path = MacClient;
 			sourceTree = "<group>";
@@ -415,6 +418,7 @@
 				C10000050000000000000002 /* MacConnectView.swift in Sources */,
 				C10000050000000000000003 /* MacSessionView.swift in Sources */,
 				C10000050000000000000004 /* MacMetalVideoView.swift in Sources */,
+				C10000050000000000000009 /* MacSystemInputInterceptor.swift in Sources */,
 				C10000050000000000000005 /* AudioPlayer.swift in Sources */,
 				C10000050000000000000006 /* RemoteClientEngine.swift in Sources */,
 				C10000050000000000000007 /* VideoDecoder.swift in Sources */,

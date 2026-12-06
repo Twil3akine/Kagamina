@@ -7,8 +7,19 @@ import CoreGraphics
 final class VirtualDisplayManager: @unchecked Sendable {
     private var activeDisplay: AnyObject?
     private(set) var displayID: CGDirectDisplayID?
+    private var currentLogicalWidth: Int = 0
+    private var currentLogicalHeight: Int = 0
+    private var currentHiDPI: Bool = true
 
     func createDisplay(width: Int, height: Int, hiDPI: Bool = true, name: String = "Kagamina Virtual") -> CGDirectDisplayID? {
+        if let existingID = displayID,
+           activeDisplay != nil,
+           currentLogicalWidth == width,
+           currentLogicalHeight == height,
+           currentHiDPI == hiDPI {
+            return existingID
+        }
+
         destroyDisplay()
 
         guard
@@ -66,6 +77,9 @@ final class VirtualDisplayManager: @unchecked Sendable {
         if let idVal = display.value(forKey: "displayID") as? UInt32, idVal != 0 {
             self.activeDisplay = display
             self.displayID = CGDirectDisplayID(idVal)
+            self.currentLogicalWidth = width
+            self.currentLogicalHeight = height
+            self.currentHiDPI = hiDPI
             return self.displayID
         }
 
@@ -75,6 +89,8 @@ final class VirtualDisplayManager: @unchecked Sendable {
     func destroyDisplay() {
         activeDisplay = nil
         displayID = nil
+        currentLogicalWidth = 0
+        currentLogicalHeight = 0
     }
 
     deinit {

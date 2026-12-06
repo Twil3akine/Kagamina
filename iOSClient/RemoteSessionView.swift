@@ -33,7 +33,14 @@ struct RemoteSessionView: View {
                 sharpness: sharpness,
                 edgeSwipeSpaceSwitch: edgeSwipeSpaceSwitch,
                 resetZoomTrigger: resetZoomTrigger,
-                isDragLocked: $isDragLocked
+                isDragLocked: $isDragLocked,
+                onInteraction: {
+                    if showToolbar {
+                        withAnimation(.spring(duration: 0.2)) {
+                            showToolbar = false
+                        }
+                    }
+                }
             )
             .ignoresSafeArea()
 

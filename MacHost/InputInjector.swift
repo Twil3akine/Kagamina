@@ -290,17 +290,20 @@ final class InputInjector: @unchecked Sendable {
             pb.clearContents()
             pb.setString(text, forType: .string)
 
-            // Cmd + V (kVK_ANSI_V = 9)
-            self?.tapKey(keyCode: 9, flags: .maskCommand)
+            // Wait 25ms so pasteboard change propagates reliably before Cmd+V
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.025) {
+                // Cmd + V (kVK_ANSI_V = 9)
+                self?.tapKey(keyCode: 9, flags: .maskCommand)
 
-            if pressEnterAfter {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                    self?.tapKey(keyCode: 36)
+                if pressEnterAfter {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+                        self?.tapKey(keyCode: 36)
+                    }
                 }
             }
 
             if let previousString {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) {
                     if pb.string(forType: .string) == text {
                         pb.clearContents()
                         pb.setString(previousString, forType: .string)

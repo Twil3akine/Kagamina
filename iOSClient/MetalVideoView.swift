@@ -436,15 +436,20 @@ struct MetalVideoView: UIViewRepresentable {
     let edgeSwipeSpaceSwitch: Bool
     let resetZoomTrigger: Int
     @Binding var isDragLocked: Bool
+    var onInteraction: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(client: client, onDragLockChange: { locked in
-            DispatchQueue.main.async {
-                if isDragLocked != locked {
-                    isDragLocked = locked
+        Coordinator(
+            client: client,
+            onDragLockChange: { locked in
+                DispatchQueue.main.async {
+                    if isDragLocked != locked {
+                        isDragLocked = locked
+                    }
                 }
-            }
-        })
+            },
+            onInteraction: onInteraction
+        )
     }
 
     func makeUIView(context: Context) -> InteractiveMTKView {
@@ -476,6 +481,7 @@ struct MetalVideoView: UIViewRepresentable {
         context.coordinator.touchMode = touchMode
         context.coordinator.cursorSensitivity = cursorSensitivity
         context.coordinator.edgeSwipeSpaceSwitch = edgeSwipeSpaceSwitch
+        context.coordinator.onInteraction = onInteraction
         context.coordinator.renderer?.sharpness = Float(sharpness)
         context.coordinator.syncExternalDragLock(isDragLocked)
         if context.coordinator.lastResetTrigger != resetZoomTrigger {
@@ -488,6 +494,7 @@ struct MetalVideoView: UIViewRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         let client: RemoteClientEngine
         let onDragLockChange: (Bool) -> Void
+        var onInteraction: (() -> Void)?
         var renderer: MetalVideoRenderer?
         var touchMode: TouchInteractionMode = .trackpad
         var cursorSensitivity: Double = 1.65
@@ -529,9 +536,10 @@ struct MetalVideoView: UIViewRepresentable {
         private let hapticLight = UIImpactFeedbackGenerator(style: .light)
         private let hapticMedium = UIImpactFeedbackGenerator(style: .medium)
 
-        init(client: RemoteClientEngine, onDragLockChange: @escaping (Bool) -> Void) {
+        init(client: RemoteClientEngine, onDragLockChange: @escaping (Bool) -> Void, onInteraction: (() -> Void)? = nil) {
             self.client = client
             self.onDragLockChange = onDragLockChange
+            self.onInteraction = onInteraction
             super.init()
             hapticLight.prepare()
             hapticMedium.prepare()
@@ -755,6 +763,7 @@ struct MetalVideoView: UIViewRepresentable {
 
         @objc private func handleSingleTap(_ gesture: UITapGestureRecognizer) {
             guard let view = gesture.view else { return }
+            onInteraction?()
             cancelScrollMomentum()
 
             // Tapping once while Drag Lock is active drops the dragged item cleanly
@@ -784,6 +793,7 @@ struct MetalVideoView: UIViewRepresentable {
         }
 
         @objc private func handleTwoFingerTap(_ gesture: UITapGestureRecognizer) {
+            onInteraction?()
             cancelScrollMomentum()
             hapticMedium.impactOccurred(intensity: 0.7)
             client.sendBinaryInput(.mouseClick(.right, clickCount: 1))
@@ -806,6 +816,7 @@ struct MetalVideoView: UIViewRepresentable {
 
             switch gesture.state {
             case .began:
+                onInteraction?()
                 cancelScrollMomentum()
                 lastLongPressPoint = pt
                 isLongPressDrivingPan = true
@@ -855,6 +866,7 @@ struct MetalVideoView: UIViewRepresentable {
 
             switch gesture.state {
             case .began:
+                onInteraction?()
                 cancelScrollMomentum()
                 lastPanPoint = pt
 
