@@ -13,11 +13,13 @@ public final class FramedConnection: @unchecked Sendable {
 
     private var seqCounter: UInt16 = 0
     private var inFlightVideoFrames: Int = 0
+    private var inFlightVideoBytes: Int = 0
     private var isClosed: Bool = false
 
     public var onFrame: (@Sendable (WireFrame) -> Void)?
     public var onStateChange: (@Sendable (NWConnection.State) -> Void)?
     public var onVideoBackpressure: (@Sendable (Int) -> Void)?
+    public var onVideoSendCompleted: (@Sendable () -> Void)?
 
     public init(connection: NWConnection, queueLabel: String = "org.kagamina.conn") {
         self.connection = connection
@@ -93,6 +95,12 @@ public final class FramedConnection: @unchecked Sendable {
         return inFlightVideoFrames
     }
 
+    public var pendingVideoBytes: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return inFlightVideoBytes
+    }
+
     public func sendJSON<T: Encodable>(_ value: T, type: FrameType, flags: UInt8 = 0) {
         guard let payload = try? JSONEncoder().encode(value) else { return }
         sendRaw(type: type, flags: flags, payload: payload)
@@ -111,6 +119,7 @@ public final class FramedConnection: @unchecked Sendable {
             lock.unlock()
             return
         }
+        let payloadBytes = payload.count
         if type == .videoFrame {
             if dropIfCongested && inFlightVideoFrames >= maxInFlightVideo {
                 let current = inFlightVideoFrames
@@ -119,6 +128,7 @@ public final class FramedConnection: @unchecked Sendable {
                 return
             }
             inFlightVideoFrames += 1
+            inFlightVideoBytes += payloadBytes
         }
         seqCounter &+= 1
         let seq = seqCounter
@@ -138,7 +148,10 @@ public final class FramedConnection: @unchecked Sendable {
             if type == .videoFrame {
                 self.lock.lock()
                 self.inFlightVideoFrames = max(0, self.inFlightVideoFrames - 1)
+                self.inFlightVideoBytes = max(0, self.inFlightVideoBytes - payloadBytes)
+                let completedCallback = self.onVideoSendCompleted
                 self.lock.unlock()
+                completedCallback?()
             }
             if error != nil {
                 self.cancel()

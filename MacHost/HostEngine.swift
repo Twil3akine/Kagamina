@@ -2,6 +2,7 @@ import Foundation
 import Network
 import AppKit
 import CoreGraphics
+import CoreMedia
 import ApplicationServices
 import ServiceManagement
 import IOKit.pwr_mgt
@@ -40,9 +41,17 @@ final class HostEngine {
     private var currentConfig: StreamConfigMessage?
 
     private final class FastHostState: @unchecked Sendable {
+        struct PendingCapture {
+            let pixelBuffer: CVPixelBuffer
+            let pts: CMTime
+            let dur: CMTime
+            let captureMs: UInt32
+        }
+
         private let lock = NSLock()
         private var authenticated = false
         private var encodedFrames = 0
+        private var latestPendingCapture: PendingCapture?
 
         var isAuthenticated: Bool {
             get { lock.lock(); defer { lock.unlock() }; return authenticated }
@@ -61,6 +70,26 @@ final class HostEngine {
             encodedFrames = 0
             lock.unlock()
             return v
+        }
+
+        func storePendingCapture(_ cap: PendingCapture) {
+            lock.lock()
+            latestPendingCapture = cap
+            lock.unlock()
+        }
+
+        func takePendingCapture() -> PendingCapture? {
+            lock.lock()
+            let v = latestPendingCapture
+            latestPendingCapture = nil
+            lock.unlock()
+            return v
+        }
+
+        func clearPendingCapture() {
+            lock.lock()
+            latestPendingCapture = nil
+            lock.unlock()
         }
     }
 
@@ -423,11 +452,36 @@ final class HostEngine {
     }
 
     private func startStreaming(with config: StreamConfigMessage, on conn: FramedConnection) {
+        // Live in-place update when display, resolution, and codec are unchanged (avoids restarting SCStream/VT).
+        if let prev = self.currentConfig,
+           let encoder = self.videoEncoder,
+           prev.width == config.width,
+           prev.height == config.height,
+           prev.codec == config.codec,
+           prev.useVirtualDisplay == config.useVirtualDisplay,
+           prev.displayID == config.displayID {
+            self.currentConfig = config
+            self.currentBitrateBps = config.bitrateBps
+            self.audioActive = config.enableAudio
+            encoder.updateBitrate(config.bitrateBps)
+            encoder.updateExpectedFrameRate(config.fps)
+            let engine = captureEngine
+            Task {
+                try? await engine.updateLive(fps: config.fps, enableAudio: config.enableAudio)
+                await MainActor.run {
+                    self.sendHostStatus()
+                }
+            }
+            return
+        }
+
         self.currentConfig = config
         self.currentBitrateBps = config.bitrateBps
         self.lastError = nil
+        self.fastState.clearPendingCapture()
 
         var preferredDisplayID: CGDirectDisplayID? = nil
+        var createdNewVirtualDisplay = false
         if config.useVirtualDisplay {
             // Create logical HiDPI virtual display matching requested aspect ratio
             let logicalW = max(960, config.width / 2)
@@ -435,6 +489,7 @@ final class HostEngine {
             if let vID = virtualDisplayManager.createDisplay(width: logicalW, height: logicalH, hiDPI: true) {
                 preferredDisplayID = vID
                 virtualDisplayActive = true
+                createdNewVirtualDisplay = true
             } else {
                 virtualDisplayActive = false
             }
@@ -449,8 +504,8 @@ final class HostEngine {
         let engine = captureEngine
         Task {
             do {
-                if preferredDisplayID != nil {
-                    // Brief settle delay for macOS WindowServer to register the virtual display
+                if createdNewVirtualDisplay {
+                    // Brief settle delay only when a brand-new virtual display was registered with WindowServer
                     try? await Task.sleep(nanoseconds: 350_000_000)
                 }
 
@@ -472,12 +527,14 @@ final class HostEngine {
 
                     do {
                         self.videoEncoder?.invalidate()
+                        let prioritizeSpeed = config.fps <= 30 || config.bitrateBps <= 6_000_000
                         let encoder = try VideoEncoder(
                             width: started.width,
                             height: started.height,
                             fps: config.fps,
                             bitrateBps: config.bitrateBps,
-                            codec: config.codec
+                            codec: config.codec,
+                            prioritizeSpeed: prioritizeSpeed
                         )
                         self.activeCodec = encoder.activeCodec
 
@@ -501,16 +558,32 @@ final class HostEngine {
 
                         self.videoEncoder = encoder
 
-                        engine.onVideoFrame = { [weak self, weak encoder, weak conn] pixelBuffer, pts, dur in
+                        let maxPendingBytes = max(config.bitrateBps / 4, 512_000)
+                        conn.onVideoSendCompleted = { [weak encoder, weak conn] in
                             guard let encoder, let conn else { return }
-                            // Drop BEFORE encoding when the network queue is backed up so reference frames stay intact.
-                            if conn.pendingVideoFrames >= 4 {
+                            if conn.pendingVideoFrames < 3 && conn.pendingVideoBytes < maxPendingBytes,
+                               let pending = stateBox.takePendingCapture() {
+                                encoder.encode(
+                                    pixelBuffer: pending.pixelBuffer,
+                                    presentationTimeStamp: pending.pts,
+                                    duration: pending.dur,
+                                    captureMs: pending.captureMs
+                                )
+                            }
+                        }
+
+                        engine.onVideoFrame = { [weak self, weak encoder, weak conn] pixelBuffer, pts, dur, captureMs in
+                            guard let encoder, let conn else { return }
+                            // Replaceable latest-frame slot: never permanently drop the final update during congestion.
+                            if conn.pendingVideoFrames >= 3 || conn.pendingVideoBytes >= maxPendingBytes {
+                                stateBox.storePendingCapture(.init(pixelBuffer: pixelBuffer, pts: pts, dur: dur, captureMs: captureMs))
                                 Task { @MainActor in
                                     self?.handleCongestion()
                                 }
                                 return
                             }
-                            encoder.encode(pixelBuffer: pixelBuffer, presentationTimeStamp: pts, duration: dur)
+                            stateBox.clearPendingCapture()
+                            encoder.encode(pixelBuffer: pixelBuffer, presentationTimeStamp: pts, duration: dur, captureMs: captureMs)
                         }
 
                         engine.onAudioPacket = { [weak conn] audioPacket in

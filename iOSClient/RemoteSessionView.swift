@@ -30,7 +30,7 @@ struct RemoteSessionView: View {
                 client: client,
                 touchMode: touchMode,
                 cursorSensitivity: cursorSensitivity,
-                sharpness: sharpness,
+                sharpness: client.selectedPreset == .powerSaver ? 0.0 : sharpness,
                 edgeSwipeSpaceSwitch: edgeSwipeSpaceSwitch,
                 resetZoomTrigger: resetZoomTrigger,
                 isDragLocked: $isDragLocked,

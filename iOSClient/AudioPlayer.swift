@@ -6,7 +6,10 @@ final class AudioPlayer: @unchecked Sendable {
     private let engine = AVAudioEngine()
     private let playerNode = AVAudioPlayerNode()
     private let lock = NSLock()
+    private let decodeQueue = DispatchQueue(label: "org.kagamina.ios.audio.decode", qos: .userInteractive)
     private let idleQueue = DispatchQueue(label: "org.kagamina.ios.audio.idle", qos: .utility)
+    private var pendingDecodePackets = 0
+    private let maxPendingDecodePackets = 4
 
     private var isStarted = false
     private var isEnginePaused = false
@@ -54,8 +57,22 @@ final class AudioPlayer: @unchecked Sendable {
 
     func enqueue(packet: AudioPacket) {
         guard !packet.pcmData.isEmpty else { return }
-
         lock.lock()
+        if pendingDecodePackets >= maxPendingDecodePackets {
+            lock.unlock()
+            return
+        }
+        pendingDecodePackets += 1
+        lock.unlock()
+
+        decodeQueue.async { [weak self] in
+            self?.enqueueOnDecodeQueue(packet: packet)
+        }
+    }
+
+    private func enqueueOnDecodeQueue(packet: AudioPacket) {
+        lock.lock()
+        pendingDecodePackets = max(0, pendingDecodePackets - 1)
         if !isStarted {
             lock.unlock()
             start(sampleRate: Double(packet.sampleRate), channels: AVAudioChannelCount(max(1, packet.channels)))

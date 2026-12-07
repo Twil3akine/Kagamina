@@ -21,7 +21,13 @@ final class ScreenCaptureEngine: NSObject, @unchecked Sendable, SCStreamOutput, 
     private let silenceThreshold: Float = 0.0005 // ~ -66 dBFS
     private let silenceHangoverMax: Int = 25     // ~ 0.5s at 48kHz / 1024 frames
 
-    var onVideoFrame: (@Sendable (CVPixelBuffer, CMTime, CMTime) -> Void)?
+    private var activeStreamConfig: SCStreamConfiguration?
+    private var audioOutputAttached: Bool = false
+    private let statsLock = NSLock()
+    private var _deliveredVideoFrames: UInt64 = 0
+    private var _skippedNonCompleteFrames: UInt64 = 0
+
+    var onVideoFrame: (@Sendable (CVPixelBuffer, CMTime, CMTime, UInt32) -> Void)?
     var onAudioPacket: (@Sendable (AudioPacket) -> Void)?
     var onStreamError: (@Sendable (Error) -> Void)?
 
@@ -83,14 +89,42 @@ final class ScreenCaptureEngine: NSObject, @unchecked Sendable, SCStreamOutput, 
 
         try await newStream.startCapture()
         self.stream = newStream
+        self.activeStreamConfig = config
+        self.audioOutputAttached = enableAudio
         self.captureWidth = outW
         self.captureHeight = outH
         return (outW, outH, targetDisplay.displayID)
     }
 
+    /// Updates FPS, audio capture, or cursor visibility live without tearing down SCStream.
+    func updateLive(fps: Int, enableAudio: Bool, showsCursor: Bool = true) async throws {
+        guard let existing = stream, let config = activeStreamConfig else { return }
+        config.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(max(fps, 15)))
+        config.showsCursor = showsCursor
+        config.capturesAudio = enableAudio
+        if enableAudio {
+            config.excludesCurrentProcessAudio = true
+            config.sampleRate = 48_000
+            config.channelCount = 2
+        }
+        if enableAudio && !audioOutputAttached {
+            try existing.addStreamOutput(self, type: .audio, sampleHandlerQueue: audioQueue)
+            audioOutputAttached = true
+        } else if !enableAudio && audioOutputAttached {
+            try? existing.removeStreamOutput(self, type: .audio)
+            audioOutputAttached = false
+            audioQueue.async { [weak self] in
+                self?.resetAudioEncoder()
+            }
+        }
+        try await existing.updateConfiguration(config)
+    }
+
     func stop() async {
         guard let existing = stream else { return }
         stream = nil
+        activeStreamConfig = nil
+        audioOutputAttached = false
         try? await existing.stopCapture()
         audioQueue.async { [weak self] in
             self?.resetAudioEncoder()
@@ -104,10 +138,25 @@ final class ScreenCaptureEngine: NSObject, @unchecked Sendable, SCStreamOutput, 
 
         switch type {
         case .screen:
+            // Inspect SCStreamFrameInfo.status so idle/blank/suspended frames never hit VideoToolbox.
+            if let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]],
+               let info = attachments.first,
+               let rawStatus = info[.status] as? Int,
+               let frameStatus = SCFrameStatus(rawValue: rawStatus),
+               frameStatus != .complete {
+                statsLock.lock()
+                _skippedNonCompleteFrames &+= 1
+                statsLock.unlock()
+                return
+            }
             guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            statsLock.lock()
+            _deliveredVideoFrames &+= 1
+            statsLock.unlock()
+            let captureMs = FramedConnection.monotonicMs()
             let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
             let dur = CMSampleBufferGetDuration(sampleBuffer)
-            onVideoFrame?(pixelBuffer, pts, dur.isValid ? dur : CMTime(value: 1, timescale: 60))
+            onVideoFrame?(pixelBuffer, pts, dur.isValid ? dur : CMTime(value: 1, timescale: 60), captureMs)
 
         case .audio:
             processAudioSampleBuffer(sampleBuffer)

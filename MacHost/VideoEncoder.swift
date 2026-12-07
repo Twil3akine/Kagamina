@@ -12,19 +12,24 @@ final class VideoEncoder: @unchecked Sendable {
     private var height: Int32
     private var fps: Int
     private var bitrateBps: Int
+    private let prioritizeSpeed: Bool
     private var forceKeyframeNext = true
     private var lastPixelBuffer: CVPixelBuffer?
     private var lastPTS: CMTime = .zero
     private var lastDuration: CMTime = CMTime(value: 1, timescale: 60)
+    private var lastCaptureMs: UInt32 = 0
+    private(set) var usingHardwareEncoder: Bool = false
+    private(set) var rejectedProperties: [String] = []
 
     var onEncodedPacket: (@Sendable (_ packet: VideoPacket, _ isKeyframe: Bool, _ codec: VideoCodecType, _ timestampMs: UInt32) -> Void)?
 
-    init(width: Int, height: Int, fps: Int, bitrateBps: Int, codec: VideoCodecType) throws {
+    init(width: Int, height: Int, fps: Int, bitrateBps: Int, codec: VideoCodecType, prioritizeSpeed: Bool = false) throws {
         self.width = Int32(max(width, 320))
         self.height = Int32(max(height, 240))
         self.fps = max(fps, 15)
         self.bitrateBps = max(bitrateBps, 500_000)
         self.codec = codec
+        self.prioritizeSpeed = prioritizeSpeed
         try createSession()
     }
 
@@ -32,88 +37,122 @@ final class VideoEncoder: @unchecked Sendable {
         invalidate()
     }
 
-    private func createSession() throws {
-        let cmCodec: CMVideoCodecType = (codec == .hevc) ? kCMVideoCodecType_HEVC : kCMVideoCodecType_H264
-
-        let encoderSpec: [CFString: Any] = [
-            kVTVideoEncoderSpecification_EnableHardwareAcceleratedVideoEncoder: true,
-            kVTVideoEncoderSpecification_EnableLowLatencyRateControl: true
+    private func tryCreateSession(codecType: CMVideoCodecType, requireHW: Bool, lowLatencyRC: Bool) -> (OSStatus, VTCompressionSession?) {
+        var spec: [CFString: Any] = [
+            kVTVideoEncoderSpecification_EnableHardwareAcceleratedVideoEncoder: true
         ]
-
-        var createdSession: VTCompressionSession?
-        let status = VTCompressionSessionCreate(
+        if requireHW {
+            spec[kVTVideoEncoderSpecification_RequireHardwareAcceleratedVideoEncoder] = true
+        }
+        if lowLatencyRC {
+            spec[kVTVideoEncoderSpecification_EnableLowLatencyRateControl] = true
+        }
+        var created: VTCompressionSession?
+        let st = VTCompressionSessionCreate(
             allocator: kCFAllocatorDefault,
             width: width,
             height: height,
-            codecType: cmCodec,
-            encoderSpecification: encoderSpec as CFDictionary,
+            codecType: codecType,
+            encoderSpecification: spec as CFDictionary,
             imageBufferAttributes: nil,
             compressedDataAllocator: nil,
             outputCallback: nil,
             refcon: nil,
-            compressionSessionOut: &createdSession
+            compressionSessionOut: &created
         )
+        return (st, created)
+    }
 
-        if status != noErr, codec == .hevc {
-            // Fallback to H.264 if HEVC session creation fails
-            self.codec = .h264
-            let fallbackStatus = VTCompressionSessionCreate(
-                allocator: kCFAllocatorDefault,
-                width: width,
-                height: height,
-                codecType: kCMVideoCodecType_H264,
-                encoderSpecification: encoderSpec as CFDictionary,
-                imageBufferAttributes: nil,
-                compressedDataAllocator: nil,
-                outputCallback: nil,
-                refcon: nil,
-                compressionSessionOut: &createdSession
-            )
-            guard fallbackStatus == noErr, let s = createdSession else {
-                throw NSError(domain: "VideoEncoder", code: Int(fallbackStatus), userInfo: [NSLocalizedDescriptionKey: "Failed to create VideoToolbox session (\(fallbackStatus))"])
+    private func createSession() throws {
+        // Prefer required hardware acceleration; for HEVC, try without low-latency RC before abandoning HEVC.
+        let candidates: [(VideoCodecType, CMVideoCodecType, Bool, Bool)] = codec == .hevc
+            ? [
+                (.hevc, kCMVideoCodecType_HEVC, true, true),
+                (.hevc, kCMVideoCodecType_HEVC, true, false),
+                (.h264, kCMVideoCodecType_H264, true, true),
+                (.h264, kCMVideoCodecType_H264, false, true),
+            ]
+            : [
+                (.h264, kCMVideoCodecType_H264, true, true),
+                (.h264, kCMVideoCodecType_H264, true, false),
+                (.h264, kCMVideoCodecType_H264, false, true),
+            ]
+
+        var lastStatus: OSStatus = noErr
+        for (candCodec, cmCodec, requireHW, lowLatencyRC) in candidates {
+            let (st, created) = tryCreateSession(codecType: cmCodec, requireHW: requireHW, lowLatencyRC: lowLatencyRC)
+            if st == noErr, let s = created {
+                self.codec = candCodec
+                self.session = s
+                break
             }
-            self.session = s
-        } else {
-            guard status == noErr, let s = createdSession else {
-                throw NSError(domain: "VideoEncoder", code: Int(status), userInfo: [NSLocalizedDescriptionKey: "Failed to create VideoToolbox session (\(status))"])
-            }
-            self.session = s
+            lastStatus = st
+        }
+
+        guard let s = session else {
+            throw NSError(domain: "VideoEncoder", code: Int(lastStatus), userInfo: [NSLocalizedDescriptionKey: "Failed to create VideoToolbox session (\(lastStatus))"])
+        }
+
+        var hwRef: Unmanaged<CFBoolean>?
+        let hwStatus = withUnsafeMutablePointer(to: &hwRef) { ptr in
+            VTSessionCopyProperty(s, key: kVTCompressionPropertyKey_UsingHardwareAcceleratedVideoEncoder, allocator: kCFAllocatorDefault, valueOut: ptr)
+        }
+        if hwStatus == noErr, let hwUnmanaged = hwRef {
+            self.usingHardwareEncoder = CFBooleanGetValue(hwUnmanaged.takeRetainedValue())
         }
 
         configureSessionProperties()
-        if let s = session {
-            VTCompressionSessionPrepareToEncodeFrames(s)
+        _ = VTCompressionSessionPrepareToEncodeFrames(s)
+    }
+
+    private func setProp(_ s: VTCompressionSession, key: CFString, value: CFTypeRef) {
+        let st = VTSessionSetProperty(s, key: key, value: value)
+        if st != noErr {
+            rejectedProperties.append("\(key as String):\(st)")
         }
     }
 
     private func configureSessionProperties() {
         guard let s = session else { return }
 
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxFrameDelayCount, value: 0 as CFNumber)
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: (fps * 2) as CFNumber)
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, value: 2.0 as CFNumber)
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: fps as CFNumber)
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ColorPrimaries, value: kCVImageBufferColorPrimaries_ITU_R_709_2)
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_TransferFunction, value: kCVImageBufferTransferFunction_ITU_R_709_2)
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_YCbCrMatrix, value: kCVImageBufferYCbCrMatrix_ITU_R_709_2)
+        setProp(s, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)
+        setProp(s, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
+        setProp(s, key: kVTCompressionPropertyKey_MaxFrameDelayCount, value: 0 as CFNumber)
+        setProp(s, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: (fps * 3) as CFNumber)
+        setProp(s, key: kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, value: 3.0 as CFNumber)
+        setProp(s, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: fps as CFNumber)
+        if prioritizeSpeed {
+            setProp(s, key: kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality, value: kCFBooleanTrue)
+        }
+        setProp(s, key: kVTCompressionPropertyKey_ColorPrimaries, value: kCVImageBufferColorPrimaries_ITU_R_709_2)
+        setProp(s, key: kVTCompressionPropertyKey_TransferFunction, value: kCVImageBufferTransferFunction_ITU_R_709_2)
+        setProp(s, key: kVTCompressionPropertyKey_YCbCrMatrix, value: kCVImageBufferYCbCrMatrix_ITU_R_709_2)
 
         if codec == .hevc {
-            VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_HEVC_Main_AutoLevel)
+            setProp(s, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_HEVC_Main_AutoLevel)
         } else {
-            VTSessionSetProperty(s, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_High_AutoLevel)
+            setProp(s, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_High_AutoLevel)
         }
 
         applyBitrate(bitrateBps, to: s)
     }
 
     private func applyBitrate(_ bps: Int, to s: VTCompressionSession) {
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AverageBitRate, value: bps as CFNumber)
+        setProp(s, key: kVTCompressionPropertyKey_AverageBitRate, value: bps as CFNumber)
         let bytesPerSecond = max(bps / 8, 128_000)
-        // Allow up to 2.0x burst headroom so sudden scrolls and Space switches stay crisp without macroblocking
-        let limits: [NSNumber] = [NSNumber(value: Int(Double(bytesPerSecond) * 2.0)), NSNumber(value: 1.0)]
-        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_DataRateLimits, value: limits as CFArray)
+        // Keep burst headroom at 1.5x to limit TCP bufferbloat over Tailscale/WAN while preserving scroll clarity
+        let limits: [NSNumber] = [NSNumber(value: Int(Double(bytesPerSecond) * 1.5)), NSNumber(value: 1.0)]
+        setProp(s, key: kVTCompressionPropertyKey_DataRateLimits, value: limits as CFArray)
+    }
+
+    func updateExpectedFrameRate(_ newFps: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        let clamped = max(15, min(newFps, 120))
+        guard clamped != fps, let s = session else { return }
+        fps = clamped
+        setProp(s, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: clamped as CFNumber)
+        setProp(s, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: (clamped * 3) as CFNumber)
     }
 
     func updateBitrate(_ newBitrateBps: Int) {
@@ -139,10 +178,11 @@ final class VideoEncoder: @unchecked Sendable {
         let pb = lastPixelBuffer
         let pts = CMTimeAdd(lastPTS, CMTime(value: 1, timescale: 600))
         let dur = lastDuration
+        let capMs = FramedConnection.monotonicMs()
         lock.unlock()
 
         if let pb {
-            encode(pixelBuffer: pb, presentationTimeStamp: pts, duration: dur)
+            encode(pixelBuffer: pb, presentationTimeStamp: pts, duration: dur, captureMs: capMs)
         }
     }
 
@@ -152,15 +192,20 @@ final class VideoEncoder: @unchecked Sendable {
         return codec
     }
 
-    func encode(pixelBuffer: CVPixelBuffer, presentationTimeStamp: CMTime, duration: CMTime) {
+    func encode(pixelBuffer: CVPixelBuffer, presentationTimeStamp: CMTime, duration: CMTime, captureMs: UInt32 = FramedConnection.monotonicMs()) {
         lock.lock()
         guard let s = session else {
             lock.unlock()
             return
         }
+        // Keep PTS strictly monotonic even when recovery re-encodes interleave with live capture
+        let effectivePTS = CMTimeCompare(presentationTimeStamp, lastPTS) > 0
+            ? presentationTimeStamp
+            : CMTimeAdd(lastPTS, CMTime(value: 1, timescale: 600))
         lastPixelBuffer = pixelBuffer
-        lastPTS = presentationTimeStamp
+        lastPTS = effectivePTS
         lastDuration = duration
+        lastCaptureMs = captureMs
         let shouldForceKey = forceKeyframeNext
         forceKeyframeNext = false
         let currentCodec = codec
@@ -174,17 +219,17 @@ final class VideoEncoder: @unchecked Sendable {
         VTCompressionSessionEncodeFrame(
             s,
             imageBuffer: pixelBuffer,
-            presentationTimeStamp: presentationTimeStamp,
+            presentationTimeStamp: effectivePTS,
             duration: duration,
             frameProperties: frameProps as CFDictionary?,
             infoFlagsOut: nil
         ) { [weak self] status, _, sampleBuffer in
             guard let self, status == noErr, let sampleBuffer else { return }
-            self.handleEncodedSampleBuffer(sampleBuffer, codec: currentCodec)
+            self.handleEncodedSampleBuffer(sampleBuffer, codec: currentCodec, captureMs: captureMs)
         }
     }
 
-    private func handleEncodedSampleBuffer(_ sampleBuffer: CMSampleBuffer, codec: VideoCodecType) {
+    private func handleEncodedSampleBuffer(_ sampleBuffer: CMSampleBuffer, codec: VideoCodecType, captureMs: UInt32) {
         guard CMSampleBufferDataIsReady(sampleBuffer),
               let dataBuffer = CMSampleBufferGetDataBuffer(sampleBuffer) else {
             return
@@ -215,8 +260,7 @@ final class VideoEncoder: @unchecked Sendable {
 
         let sampleData = Data(bytes: dataPointer, count: totalLength)
         let packet = VideoPacket(parameterSets: paramSets, sampleData: sampleData)
-        let tsMs = FramedConnection.monotonicMs()
-        onEncodedPacket?(packet, isKeyframe, codec, tsMs)
+        onEncodedPacket?(packet, isKeyframe, codec, captureMs)
     }
 
     private func extractParameterSets(from formatDesc: CMFormatDescription, codec: VideoCodecType) -> [Data] {

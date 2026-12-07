@@ -23,7 +23,7 @@ struct MacSessionView: View {
 
             MacMetalVideoView(
                 client: client,
-                sharpness: sharpness,
+                sharpness: client.selectedPreset == .powerSaver ? 0.0 : sharpness,
                 resetZoomTrigger: resetZoomTrigger,
                 onInteraction: {
                     if showControls {
